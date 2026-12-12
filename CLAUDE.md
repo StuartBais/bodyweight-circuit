@@ -39,19 +39,21 @@ What that means for every change:
 
 `build.py` makes exact-text replacements and stops with an error if the text it expects is missing. If you change any of these in the source, update `build.py` in the same commit: the Google Fonts `<link>` tags, the `claude:search` meta tag, the viewport meta tag, the `<title>` line, the `<claude-header>` line and its CSS rule, the sentence "Your levels, sessions and walks are saved in this browser." (appears twice), the closing `</div>\n</main>` and `</body>`.
 
-The service worker's cache name is a hash of the built assets, so every rebuild that changes anything produces a new cache. The app shows an update on the **second** launch after a deploy (first launch fetches it in the background). Tell the owner that when you ship something.
+The service worker's cache name is a hash of the built assets, so every rebuild that changes anything produces a new cache. The app shows an update on the **second** launch after a deploy (first launch fetches it in the background). Tell the owner that when you ship something. The worker fetches past the browser's HTTP cache (`cache:'reload'` at install, `no-cache` for the page), because GitHub Pages serves files with a 10-minute cache and a new worker would otherwise precache the old page. An app left open also asks for an update when it comes back into view, at most once an hour.
 
 ## How the source page is organised
 
 Everything lives in one IIFE at the bottom of `src/index.html`.
 
 - `EX`: the six exercise slots. Each has `id`, `def` (default level index), optional `ord` (difficulty order), optional `timed`, and `levels` (`n` name, `d` detail, `lo`/`hi` rep range, `each` = `'leg'` or `'side'`, `cue`).
-- `WARM`: the five one-minute warm-up moves.
+- `WARM`: the five one-minute warm-up moves. The last one is an easy incline push-up, so the shoulders and wrists are warm before the first push set.
 - `/* FIG-START */ ... /* FIG-END */`: the stick-figure demos. `DEMO[exerciseId][levelIndex]` must exist for every level, and `DEMO.warm[name]` for every warm-up move. A demo is two key poses `a` and `b` in a 220 x 140 box (floor line at y = 132, feet at y = 128). Pose keys: `P` hip, `S` shoulder, `H` head, `W`/`W2` hands, `A`/`A2` feet. Elbows and knees are solved so limb lengths stay fixed. Helpers: `lean()` for a rigid body pivoting on the feet (push-ups, rows), `hips: true` for hands on hips, `flat: true` for an arm seen end-on, `props` for furniture as an SVG path.
 - Settings `S`, history `H`, walks `W`: loaded by `load()`, written by `save()`.
 - A session is a flat list of steps from `buildSteps()` with kinds `warm`, `work`, `set`, `hold`, `rest`. All timing is computed from `Date.now()` differences, never by counting ticks, so it survives a throttled or sleeping tab.
+- The session in progress is copied to `localStorage` under `bwct.run` by `stash()` (on every step change, rep tap, pause, and when the app is hidden) and read back by `unstash()` at start-up, so a reload or an iOS restart mid-workout resumes paused. It expires after 3 hours and is removed when the session ends.
+- Pausing survives Back, Next and step changes; the big button reads Resume while paused. Step-changing buttons ignore a tap within 400 ms of the last step change (`lastStep`), so a bounced double tap cannot act on the next screen. End needs a second tap at least half a second after the first.
 - `render()` redraws the timer panel from state. `renderList()`, `renderWeek()`, `renderLast()` draw the sections below it.
-- `advise()` holds the progression rule: reach the top of the rep range in every round, then move up one level.
+- `advise()` holds the progression rule: reach the top of the rep range in every round, then move up one level. Under the bottom of the range in every round, it offers one level down. The plank goes 20, 30, 40 seconds, then up a level at 20; at the top level it goes to 60 seconds, then a fourth round. After a session ended early, the advice comes from the last full session at the same level.
 
 ## Saved data: do not break it
 
@@ -61,16 +63,20 @@ Stored in `localStorage` under the key `bwct.v1` as `{ s, h, w, wa }`.
 - History entries are `{ ts, dur, rounds, hold, lv, reps, partial }`, where `reps[exerciseId]` is one number per round (seconds for the plank, `0` meaning "not done at this level").
 - To change defaults for someone who already has saved settings, add a step to `migrate()` and raise `cal`. Only move values that still equal the old default.
 - Keep the key name. If the shape must change, convert old data on load.
+- History is saved whole. Do not cap it.
+- `bwct.run` is a separate key for the session in progress. It is not part of the backup and can be dropped safely; `bwct.v1` cannot.
+- A session's `ts` is when it started, so one that runs past midnight is filed under the day it began.
 - The Backup section (added by `build.py`) exports and restores this same JSON.
 
 ## iPhone behaviour to keep in mind
 
-- Sound and speech only start after a tap. The Start button unlocks audio.
+- Sound and speech only start after a tap. The Start button unlocks audio. After a lock, a call or an app switch iOS leaves the audio context `interrupted` or `suspended`; `audio()` resumes it on any tap inside the timer panel and when the app comes back into view.
 - Beeps use Web Audio, which iOS silences when the phone is on silent, and which plays over music without pausing it. That mixing is wanted: do not switch to a playback mode that would interrupt the owner's music.
-- Keeping the screen awake from a home-screen app needs iOS 18.4 or later. The app shows a warning when it cannot. Do not add a hidden-video workaround; it can pause music.
+- Keeping the screen awake from a home-screen app needs iOS 18.4 or later. The app shows a warning when it cannot, and asks again every 5 seconds during a session because iOS can drop the lock while the app stays open. Do not add a hidden-video workaround; it can pause music.
 - There is no vibration on iOS.
 - Voice cues use the phone's built-in speech in this build.
-- Deleting the home-screen icon deletes the saved data, which is why Backup exists.
+- Deleting the home-screen icon deletes the saved data, which is why Backup exists. Backup uses the share sheet; a download link does nothing inside a home-screen app, so the fallback download only runs in a normal browser tab.
+- iPhone SE-size screens (667 px tall, less in a home-screen app): a `max-height:720px` rule tightens the timer panel so the main button and the Pause row stay on screen during a set. Check both 390 x 844 and 375 x 647 when you touch the panel.
 
 This code was checked in desktop Chrome, including with the network off, but written for iOS from documentation. Treat what the owner reports from the phone as the truth, and say plainly when a fix could not be tested on a real iPhone.
 

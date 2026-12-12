@@ -98,13 +98,15 @@ rep("</body>", """<script>
     const d = new Date(), name = 'bodyweight-circuit-backup-' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '.json';
     const file = new File([raw], name, {type:'application/json'});
     try{
-      if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:'Bodyweight circuit backup'}); msg('Backup saved or shared.'); return; }
+      if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:'Bodyweight circuit backup'}); msg('Share sheet closed. Check the backup file is where you sent it.'); return; }
     }catch(err){ if(err && err.name === 'AbortError'){ msg('Backup cancelled.'); return; } }
+    /* a download link does nothing inside an iPhone home-screen app, so do not pretend it worked there */
+    if(navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)){ msg('Could not open the share sheet. Tap Save a backup again.'); return; }
     try{
       const a = document.createElement('a'), url = URL.createObjectURL(file);
       a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
-      msg('Backup saved as ' + name + '.');
+      msg('Download started: ' + name + '.');
     }catch(err){ msg('Could not save a backup on this device.'); }
   });
   document.getElementById('bkfile').addEventListener('change', async ev => {
@@ -126,7 +128,15 @@ rep("</body>", """<script>
       setTimeout(() => location.reload(), 700);
     }catch(err){ msg('That file is not a backup from this app. Choose the .json file you saved here.'); ev.target.value = ''; }
   });
-  if('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+  if('serviceWorker' in navigator) window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').then(reg => {
+      let asked = Date.now();   /* an app left open is never relaunched, so look for an update when it comes back into view */
+      document.addEventListener('visibilitychange', () => {
+        if(document.hidden || Date.now() - asked < 3600000) return;
+        asked = Date.now(); reg.update().catch(() => {});
+      });
+    }).catch(() => {});
+  });
   if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 })();
 </script>
@@ -152,7 +162,7 @@ manifest = {
 }
 (ROOT / "manifest.webmanifest").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
-# ---- service worker: everything cached at install, served from the cache, refreshed in the background ----
+# ---- service worker: everything cached at install and served from the cache; the page itself is refreshed in the background ----
 assets = ["index.html", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"] + [f"fonts/{f}" for _, _, f in FONTS]
 digest = hashlib.sha256()
 for rel in assets:
@@ -162,7 +172,8 @@ sw = """/* Offline cache for the bodyweight circuit timer. Built by tools/build.
 const CACHE = 'bwc-%s';
 const ASSETS = %s;
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  /* cache:'reload' goes past the browser's HTTP cache, so a new version never precaches the old page */
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, {cache:'reload'})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -171,8 +182,9 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if(req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   e.respondWith(caches.open(CACHE).then(async c => {
-    const hit = await c.match(req, {ignoreSearch:true});
-    const fresh = fetch(req).then(res => { if(res && res.ok) c.put(req, res.clone()); return res; }).catch(() => null);
+    const hit = await c.match(req, {ignoreSearch:true}), page = req.mode === 'navigate';
+    if(hit && !page) return hit;   /* fonts and icons are part of the cache name, so they never go stale */
+    const fresh = fetch(page ? new Request(req.url, {cache:'no-cache'}) : req).then(res => { if(res && res.ok) c.put(req, res.clone()); return res; }).catch(() => null);
     if(hit){ e.waitUntil(fresh); return hit; }
     return (await fresh) || new Response('Offline', {status:503, headers:{'Content-Type':'text/plain'}});
   }));

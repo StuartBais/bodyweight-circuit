@@ -19,6 +19,7 @@
 :root[data-theme="dark"]{color-scheme:dark; --bg:#0D151C; --surface:#16212B; --ink:#E8EDF1; --muted:#93A3B0; --line:#2A3945; --ready:#22313E; --rest:#12767C}
 *{box-sizing:border-box}
 html,body{margin:0}
+html{touch-action:manipulation;overscroll-behavior-y:none}
 body{background:var(--bg);color:var(--ink);font:400 1rem/1.45 var(--body);-webkit-text-size-adjust:100%}
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation}
@@ -43,22 +44,22 @@ claude-header{display:flex;align-items:center;gap:12px;max-width:1080px;margin:0
 <main class="wrap">
 
 <style>
-.stage{--sbg:var(--ready);--sfg:var(--on-ready);background:var(--sbg);color:var(--sfg);border-radius:22px;padding:24px 20px 20px;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden;min-width:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;transition:background-color .45s ease,color .45s ease}
+.stage{--sbg:var(--ready);--sfg:var(--on-ready);background:var(--sbg);color:var(--sfg);border-radius:22px;padding:24px 20px 20px;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden;min-width:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;transition:background-color .45s ease,color .45s ease}
 .stage.warm{--sbg:var(--warm);--sfg:var(--on-warm)}
 .stage.work{--sbg:var(--work);--sfg:var(--on-work)}
 .stage.rest{--sbg:var(--rest);--sfg:var(--on-rest)}
 .bar{position:absolute;inset:0 0 auto 0;height:6px;background:color-mix(in srgb,var(--sfg) 18%,transparent)}
 .bar i{display:block;height:100%;background:var(--sfg);transform-origin:left;transform:scaleX(0)}
-.top{display:flex;justify-content:space-between;gap:12px;margin:0;font-size:.8125rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+.top{display:flex;justify-content:space-between;gap:12px;margin:0;font-size:.875rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
 .top p{margin:0}
 .clock{font-variant-numeric:tabular-nums;white-space:nowrap}
 .stage h1{margin:4px 0 0;font:800 clamp(2.6rem,12vw,3.75rem)/.92 var(--display);text-transform:uppercase;letter-spacing:.01em;text-wrap:balance}
 .drow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px}
-.detail{margin:0;font-weight:500}
-.lvl{display:flex;gap:6px}
+.detail{margin:0;font-weight:700;font-size:1.125rem;line-height:1.3}
+.lvl{display:flex;gap:10px}
 .lvl[hidden]{display:none}
-.lvl button{min-height:40px;padding:6px 12px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--sfg) 50%,transparent);background:transparent;font-weight:700;font-size:.8125rem}
-.lvl button:disabled{opacity:.4;cursor:default}
+.lvl button{min-height:44px;padding:6px 14px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--sfg) 80%,transparent);background:transparent;font-weight:700;font-size:.8125rem}
+.lvl button:disabled{opacity:.55;cursor:default}
 .show{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,46%);align-items:end;gap:4px}
 .show.solo,.show.nums{grid-template-columns:minmax(0,1fr)}
 .show.solo .digits,.show.nums .fig{display:none}
@@ -69,26 +70,29 @@ claude-header{display:flex;align-items:center;gap:12px;max-width:1080px;margin:0
 .fig{position:relative;min-width:0}
 .fig svg{display:block;width:100%;height:auto;overflow:visible}
 .show.solo .fig svg{width:auto;height:150px;max-width:100%}
-.settime{position:absolute;top:0;right:0;font-size:.8125rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;font-variant-numeric:tabular-nums}
+.settime{position:absolute;top:0;right:0;font:800 1.75rem/1 var(--display);letter-spacing:.03em;text-transform:uppercase;font-variant-numeric:tabular-nums}
 .cue{margin:0;min-height:2.9em;max-width:34ch}
 .reps{display:flex;align-items:center;gap:12px}
 .reps[hidden]{display:none}
-.reps button{width:56px;height:56px;border-radius:14px;border:2px solid var(--sfg);background:transparent;font:700 1.9rem/1 var(--body)}
+.reps button{flex:none;width:56px;height:56px;border-radius:14px;border:2px solid var(--sfg);background:transparent;font:700 1.9rem/1 var(--body)}
 .reps output{font:800 3.25rem/1 var(--display);min-width:1.3em;text-align:center;font-variant-numeric:tabular-nums}
 .reps span{font-size:.875rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-right:auto}
 .rail{display:flex;gap:9px;margin:2px 0}
 .rail div{flex:1;display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
-.rail i{height:8px;border-radius:2px;background:color-mix(in srgb,var(--sfg) 22%,transparent)}
+.rail i{height:12px;border-radius:2px;background:color-mix(in srgb,var(--sfg) 22%,transparent)}
 .rail i.done{background:var(--sfg)}
 .rail i.now{background:color-mix(in srgb,var(--sfg) 55%,transparent);box-shadow:inset 0 0 0 2px var(--sfg)}
 .primary{width:100%;min-height:64px;border:0;border-radius:16px;background:var(--sfg);color:var(--sbg);font:800 clamp(1.4rem,6.4vw,1.75rem)/1 var(--display);letter-spacing:.04em;text-transform:uppercase;padding:10px 16px;transition:background-color .45s ease,color .45s ease}
 .primary:active{transform:translateY(1px)}
 .minor{display:flex;gap:8px}
-.minor button{flex:1 1 0;min-width:0;min-height:44px;padding:8px 4px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--sfg) 50%,transparent);background:transparent;font-weight:700;font-size:.875rem;white-space:nowrap}
+.minor button{flex:1 1 0;min-width:0;min-height:44px;padding:8px 4px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--sfg) 80%,transparent);background:transparent;font-weight:700;font-size:.875rem;white-space:nowrap}
 .minor button[hidden]{display:none}
 .minor #cues{flex:0 1 auto;padding:8px 16px}
 .awake{margin:0;font-size:.8125rem}
 .awake[hidden]{display:none}
+.minor #end.armed{background:var(--sfg);color:var(--sbg)}
+.stage.paused .show,.stage.paused .cue,.stage.paused .reps{opacity:.45}
+@media (max-height:720px){.stage{padding-top:18px;gap:8px}.stage h1{font-size:2.3rem}.show.solo .fig svg{height:96px}.cue{min-height:0}}
 </style>
 <section class="stage" id="stage" aria-label="Timer">
   <div class="bar"><i id="bar"></i></div>
@@ -103,7 +107,7 @@ claude-header{display:flex;align-items:center;gap:12px;max-width:1080px;margin:0
       <span class="settime" id="setTime"></span>
     </div>
   </div>
-  <p class="cue" id="cue">Five one-minute moves: march, arm circles, hip hinge, half squat and step-back lunge.</p>
+  <p class="cue" id="cue">Five one-minute moves: march, arm circles, hip hinge, step-back lunge and easy push-ups.</p>
   <div class="reps" id="reps" hidden>
     <button type="button" id="repMinus" aria-label="One rep fewer">&minus;</button>
     <output id="repN" aria-live="polite">10</output>
@@ -162,7 +166,7 @@ claude-header{display:flex;align-items:center;gap:12px;max-width:1080px;margin:0
 </style>
 <section class="blk" id="plan">
   <h2>The circuit</h2>
-  <p class="sub">Six exercises, in this order, every round. Pick the level where the last two reps of a set are hard but clean. Each picture shows the bottom of the move, with the start position faded behind it.</p>
+  <p class="sub">Six exercises, in this order, every round. Pick the level where the last two reps of a set are hard but clean. Stop each set one or two reps short of your limit; going past the top number is fine. On one-leg and one-side moves, start with your weaker side and log that side. Each picture shows the bottom of the move, with the start position faded behind it.</p>
   <ol id="list">
     <li><span class="num">01</span><span></span><div class="what"><b>Split squat</b><span class="tg">8–12 reps each leg</span></div></li>
     <li><span class="num">02</span><span></span><div class="what"><b>Decline push-up, feet on a chair</b><span class="tg">8–15 reps</span></div></li>
@@ -255,32 +259,33 @@ const EX = [
     {n:'Chair squat', lo:10, hi:15, cue:'Sit back until you touch the chair, then stand up without rocking.'},
     {n:'Squat', lo:12, hi:20, cue:'Sit back and down, knees tracking over your toes, chest up.'},
     {n:'Split squat', lo:8, hi:12, each:'leg', cue:'Long stance. Drop straight down and push through the front heel.'},
-    {n:'Bulgarian split squat', d:'rear foot on a chair', lo:6, hi:10, each:'leg', cue:'Lower slowly, front knee over mid-foot, torso tall.'},
+    {n:'Bulgarian split squat', d:'rear foot on a chair', lo:6, hi:10, each:'leg', cue:'Chair against a wall. Lower slowly, front knee over mid-foot, torso tall.'},
     {n:'Assisted pistol squat', d:'holding a door frame', lo:5, hi:8, each:'leg', cue:'Stand on one leg, the other out in front. Sit back slowly and use your hand only as much as you need.'}]},
   {id:'push', name:'Push-up', def:3, ord:[0,1,2,4,3,5,6], levels:[
     {n:'Incline push-up', d:'hands on a counter', lo:8, hi:12, cue:'One straight line from head to heels. Bring your chest to the edge.'},
     {n:'Incline push-up', d:'hands on a sofa or chair', lo:8, hi:12, cue:'One straight line from head to heels. Elbows about 45 degrees from your sides.'},
     {n:'Push-up', d:'on the floor', lo:8, hi:15, cue:'Chest to a fist height above the floor, then press all the way up.'},
-    {n:'Decline push-up', d:'feet on a chair', lo:8, hi:15, cue:'Keep your hips level with your shoulders. No sagging.'},
+    {n:'Decline push-up', d:'feet on a chair', lo:8, hi:15, cue:'Chair against a wall. Hips level with your shoulders, no sagging.'},
     {n:'Close-grip push-up', d:'hands under your chest', lo:8, hi:15, cue:'Hands just inside shoulder width. Keep your elbows brushing your ribs.'},
-    {n:'Pike push-up', d:'hips high', lo:6, hi:12, cue:'Hips high in an upside-down V. Lower the top of your head toward the floor between your hands.'},
+    {n:'Pike push-up', d:'hips high', lo:6, hi:12, cue:'Hips high in an upside-down V. Lower your head to a spot just ahead of your hands, elbows pointing back.'},
     {n:'Archer push-up', lo:5, hi:8, each:'side', cue:'Hands wide. Lower toward one hand while the other arm stays almost straight.'}]},
   {id:'lunge', name:'Reverse lunge', def:2, levels:[
     {n:'Reverse lunge', d:'holding a chair for balance', lo:6, hi:8, each:'leg', cue:'Step back and lower under control. Use the chair lightly.'},
     {n:'Reverse lunge', lo:8, hi:12, each:'leg', cue:'Step back, lower the back knee toward the floor, drive up through the front heel.'},
     {n:'Walking lunge', lo:8, hi:12, each:'leg', cue:'Step through into the next lunge. Keep your torso tall.'},
-    {n:'Deficit reverse lunge', d:'front foot on a low step', lo:8, hi:12, each:'leg', cue:'Stand on a step or a thick book. Step back and down, then drive up through the front heel.'}]},
+    {n:'Deficit reverse lunge', d:'front foot on a low step', lo:8, hi:12, each:'leg', cue:'Front foot on the bottom stair or a solid low step. Step back and down, then drive up through the front heel.'}]},
   {id:'bridge', name:'Glute bridge', def:2, levels:[
     {n:'Glute bridge', lo:12, hi:15, cue:'Feet flat, drive your hips up, squeeze for a beat at the top.'},
     {n:'Glute bridge', d:'3-second pause at the top', lo:12, hi:15, cue:'Hold the top for a slow count of three on every rep.'},
     {n:'Single-leg glute bridge', lo:8, hi:12, each:'leg', cue:'One foot down, other knee toward your chest. Keep your hips level.'},
     {n:'Single-leg hip thrust', d:'shoulders on a sofa', lo:8, hi:12, each:'leg', cue:'Upper back on the sofa edge. Drop your hips, then drive up until your body is level.'}]},
-  {id:'back', name:'Back', def:3, ord:[0,1,3,2,4], levels:[
-    {n:'Superman', lo:10, hi:12, cue:'Face down. Lift arms and legs a few centimetres, lower with control.'},
-    {n:'Superman', d:'2-second hold at the top', lo:10, hi:12, cue:'Pause for two seconds at the top of every rep.'},
+  {id:'back', name:'Back', def:3, ord:[0,1,3,5,2,4], levels:[
+    {n:'Superman', lo:10, hi:12, cue:'Face down, eyes on the floor. Lift arms and legs a few centimetres, lower with control.'},
+    {n:'Superman', d:'2-second hold at the top', lo:10, hi:12, cue:'Eyes on the floor. Lift a few centimetres, hold two seconds, lower with control.'},
     {n:'Table row', d:'under a sturdy table', lo:6, hi:10, cue:'Grip the table edge and pull your chest to it. Test the table first.'},
     {n:'Reverse snow angel', lo:10, hi:15, cue:'Face down, chest just off the floor. Sweep straight arms from overhead to your hips and back.'},
-    {n:'Table row', d:'feet on a chair', lo:6, hi:10, cue:'Heels on a chair, body straight. Pull your chest to the table edge. Test the table first.'}]},
+    {n:'Table row', d:'feet on a chair', lo:6, hi:10, cue:'Chair against a wall, heels on it, body straight. Pull your chest to the table edge. Test the table first.'},
+    {n:'Doorway row', d:'holding a door frame', lo:8, hi:15, cue:'Hands on the frame at chest height, feet close to it. Lean back, arms straight, then pull your chest in.'}]},
   {id:'plank', name:'Plank', def:1, timed:true, levels:[
     {n:'Knee plank', cue:'Knees down, elbows under shoulders, straight line from knees to head.'},
     {n:'Forearm plank', cue:'Elbows under shoulders, ribs down, hips level.'},
@@ -291,8 +296,8 @@ const WARM = [
   {n:'March in place', demo:'march', cue:'Lift your knees toward hip height and swing your arms.'},
   {n:'Arm circles', demo:'circles', cue:'Big, slow circles. Switch direction at the halfway beep.', half:'Switch direction.'},
   {n:'Hip hinge', demo:'hinge', cue:'Hands on hips. Push your hips back and keep your back flat.'},
-  {n:'Easy half squat', demo:'half', cue:'Go halfway down at an easy pace.'},
-  {n:'Step-back lunge', demo:'step', cue:'Small steps back, alternating legs. Stay shallow.'}
+  {n:'Step-back lunge', demo:'step', cue:'Small steps back, alternating legs. Stay shallow.'},
+  {n:'Easy incline push-up', demo:'incline', cue:'Hands on a counter. Slow, easy reps. Stop well before it gets hard.'}
 ];
 
 /* FIG-START: side-view stick figures. Key points per pose, elbows and knees solved so limb lengths stay fixed. */
@@ -304,47 +309,50 @@ const lean = (T, a, b, W, left) => ({a:{A:T, W}, rot:{T, a, b, left:!!left}});
 const bridgePose = (phi, extra) => Object.assign({S:[70,122], P:up([70,122], phi, 34), A:[138,128], W:[104,126], H:[57,120]}, extra || {});
 const STAND = {P:[108,68], S:[109,34], A:[110,128], W:[111,70]};
 const FLOORPUSH = lean([63,128], 22.5, 6.1, [150,128]);
+const COUNTERPUSH = {...lean([75,128], 53.7, 42, [160,73]), props:'M159 132V77H206'};
+const SUPERMAN = {a:{P:[105,121], S:[139,122], H:[152,120], W:[176,124], A:[44,124]}, b:{S:[138,113], H:[150,107], W:[173.5,102], A:[45,109.5]}};
 const LUNGE = {a:{P:[116,68], S:[117,34], A:[120,128], A2:[112,128]}, b:{P:[91,95], S:[93,61], A2:[58,128]}, hips:true};
 const DEMO = {
   squat: [
     {a:STAND, b:{P:[93,100], S:[113,72], W:[148,72]}, props:'M68 72V132M68 106H96V132'},
     {a:STAND, b:{P:[95,99], S:[114.5,71], W:[150,72]}},
-    {a:{P:[95,76], S:[96,42], A:[125,128], A2:[65,128]}, b:{P:[95,98], S:[96,64]}, hips:true},
+    {a:{P:[95,76], S:[96,42], A:[125,128], A2:[65,128]}, b:{P:[95,95], S:[96,61]}, hips:true},
     {a:{P:[98,72], S:[99,38], A:[118,128], A2:[58,102]}, b:{P:[94,97], S:[97,63]}, hips:true, props:'M38 74V132M38 106H64V132'},
     {a:{P:[108,68], S:[109,34], A:[110,128], A2:[130,121], W:[139,52]}, b:{P:[95,99], S:[114.5,71], A2:[153,113], W:[139,90]}, props:'M141 14V132'}
   ],
   push: [
-    {...lean([75,128], 53.7, 42, [160,73]), props:'M159 132V77H206'},
+    COUNTERPUSH,
     {...lean([68,128], 38.7, 27, [160,100]), props:'M159 132V104H206'},
     FLOORPUSH,
     {...lean([63,100], 4.7, -11, [152,128]), props:'M40 132V104H70V132'},
-    FLOORPUSH,
-    {a:{A:[70,128], P:[100,76], S:[129,93.6], W:[140,128]}, b:{P:[114.9,88.2], S:[141,110]}},
-    FLOORPUSH
+    lean([63,128], 21, 6.1, [143,128]),
+    {a:{A:[70,128], P:[100.4,75.3], S:[129.4,93], W:[140,128]}, b:{P:[115.6,87.6], S:[141.6,109.5]}},
+    {a:{A:[63,128], W:[150,128], W2:[146,128]}, b:{W:[157,128]}, rot:{T:[63,128], a:22.5, b:8}, flat:true}
   ],
   lunge: [
     {a:{P:[116,68], S:[117,34], A:[120,128], A2:[112,128], W:[134,66]}, b:{P:[100,86], S:[102,52], A2:[66,128]}, props:'M137 64V132M137 100H163V132'},
     LUNGE,
-    LUNGE,
-    {a:{P:[116,60], S:[117,26], A:[120,120], A2:[112,120]}, b:{P:[91,88], S:[93,54], A2:[56,128]}, hips:true, props:'M104 124H138V132M104 124V132'}
+    {a:{P:[84,68], S:[85,34], A:[88,128], A2:[80,128]}, b:{P:[113,95], S:[115,61], A:[142,128]}, hips:true, fx:(q, tau) => { if(Math.floor(tau) % 2){ const t = q.A; q.A = q.A2; q.A2 = t; } }},
+    {a:{P:[116,60], S:[117,26], A:[120,120], A2:[112,120]}, b:{P:[91,94], S:[93,60], A2:[56,128]}, hips:true, props:'M104 124H138V132M104 124V132'}
   ],
   bridge: [
     {a:bridgePose(3), b:bridgePose(28)},
-    {a:bridgePose(3), b:bridgePose(28), dwell:true, period:4.4},
+    {a:bridgePose(3), b:bridgePose(28), dwell:2.42, period:5.4},
     {a:bridgePose(3, {A2r:[34,-26]}), b:bridgePose(28, {A2r:[34,-26]})},
     {a:{S:[70,96], P:[96,118], A:[138,128], H:[57,89], A2r:[34,-26]}, b:{P:[104,99]}, hips:true, props:'M30 132V101H72V132'}
   ],
   back: [
-    {a:{P:[105,121], S:[139,122], H:[152,120], W:[175,124], A:[45,124]}, b:{S:[138,113], H:[150,107], W:[172,103], A:[47,111]}},
-    {a:{P:[105,121], S:[139,122], H:[152,120], W:[175,124], A:[45,124]}, b:{S:[138,113], H:[150,107], W:[172,103], A:[47,111]}, dwell:true, period:4},
+    SUPERMAN,
+    {...SUPERMAN, dwell:2.42, period:3.6},
     {...lean([160,128], 6.7, 24, [86,88], true), props:'M84 85H204M198 85V132'},
-    {a:{P:[105,121], S:[138,113], H:[150,107], W:[172,103], A:[47,116]}, b:{W:[104,111]}, flat:true, period:3},
-    {...lean([170,100], -10.4, 6.1, [86,88], true), props:'M84 85H206M202 85V132M158 132V104H190V132'}
+    {a:{P:[105,121], S:[138,113], H:[150,107], W:[172,103], A:[44,125]}, b:{W:[104,111]}, flat:true, period:3},
+    {...lean([170,100], -10.4, 6.1, [86,88], true), props:'M84 85H206M202 85V132M158 132V104H190V132'},
+    {...lean([138,128], 71, 84, [143,44], true), props:'M145 14V132'}
   ],
   plank: [
     {a:{S:[140,110], P:[107.4,119.6], A:[58.6,106], W:[158,128]}, b:{S:[140,108.5], P:[107.4,118.4]}, period:3.4},
     {a:{S:[140,110], P:[106.6,116.5], A:[47.7,128], W:[158,128]}, b:{S:[140,108.5], P:[106.6,115.2]}, period:3.4},
-    {a:{S:[140,92], P:[108.6,105], A:[53.2,128], W:[140,128], W2:[140,128]}, b:{W2:[131,97]}, period:1.8},
+    {a:{S:[140,92], P:[108.6,105], A:[53.2,128], W:[140,128], W2:[140,128]}, b:{W2:[146,99]}, period:1.8},
     {a:{S:[141.5,112.2], P:[108,117.9], A:[48.8,128], W:[168,128]}, b:{S:[141.5,110.8], P:[108,116.7]}, period:3.4}
   ],
   warm: {
@@ -355,7 +363,7 @@ const DEMO = {
     circles: {a:{P:[110,68], S:[110,34], A:[110,128], W:[111,70]}, period:2.6, fx:(q, tau) => {
       const t = tau * 2 * Math.PI * figDir - Math.PI / 2; q.W = [q.S[0] + 35.5 * Math.cos(t), q.S[1] + 35.5 * Math.sin(t)]; }},
     hinge: {a:{P:[108,68], S:[109,34], A:[110,128]}, b:{P:[98,70], S:[127.4,53]}, hips:true},
-    half: {a:STAND, b:{P:[100,84], S:[112,52], W:[146,58]}, period:2.2},
+    incline: {...COUNTERPUSH, period:3},
     step: {a:{P:[116,68], S:[117,34], A:[120,128], A2:[112,128]}, b:{P:[102,84], S:[104,50], A2:[70,128]}, hips:true}
   }
 };
@@ -405,14 +413,15 @@ function stillFigure(dm, cls){
 }
 /* FIG-END */
 
-const KEY = 'bwct.v1';
+const KEY = 'bwct.v1', RKEY = 'bwct.run';
+const hot = window.claude && window.claude.hot;
 const $ = id => document.getElementById(id);
 const now = () => Date.now();
 const DEF = {rest:60, hold:40, rounds:3, cues:'beeps', lv:{}, at:0, cal:2};
 const OLD_LV = {squat:1, push:0, lunge:1, bridge:0, back:0, plank:1};
 EX.forEach(e => { DEF.lv[e.id] = e.def; });
 let S = JSON.parse(JSON.stringify(DEF)), H = [], W = {}, WA = 0;
-let run = null, fin = null, timer = null, armed = 0, armT = null;
+let run = null, fin = null, timer = null, armed = 0, armT = null, armAt = 0, lastStep = 0;
 
 const ordOf = e => e.ord || e.levels.map((l, i) => i);
 const stepLv = (e, i, d) => { const o = ordOf(e), p = o.indexOf(i) + d; return p >= 0 && p < o.length ? o[p] : -1; };
@@ -445,13 +454,28 @@ function load(){
   sanitize();
   if(migrate()) save();
 }
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify({s:S, h:H.slice(-200), w:W, wa:WA})); }catch(err){} }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify({s:S, h:H, w:W, wa:WA})); return true; }catch(err){ return false; } }
+/* the session in progress, kept under its own key so a reload or an app restart mid-workout can pick it up (paused) */
+function stash(){
+  if(hot) return;
+  try{ if(run) localStorage.setItem(RKEY, JSON.stringify({run, at:now()})); else localStorage.removeItem(RKEY); }catch(err){}
+}
+function unstash(){
+  try{
+    const d = JSON.parse(localStorage.getItem(RKEY) || 'null'), r = d && d.run, t = now();
+    if(r && typeof d.at === 'number' && d.at <= t && t - d.at < 3 * 3600000 && typeof r.t0 === 'number' && typeof r.began === 'number'
+      && r.reps && typeof r.reps === 'object' && Array.isArray(r.steps) && r.steps[r.i]
+      && r.steps.every(s => s && (s.k === 'warm' ? s.w >= 0 && s.w < WARM.length : s.x >= 0 && s.x < EX.length))) return d;
+    localStorage.removeItem(RKEY);
+  }catch(err){}
+  return null;
+}
 
 const lvl = e => e.levels[S.lv[e.id]];
 const full = L => L.n + (L.d ? ', ' + L.d : '');
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const target = (e, L) => e.timed ? 'Hold ' + S.hold + ' seconds' : L.lo + '–' + L.hi + ' reps' + (L.each ? ' each ' + L.each : '');
-const mmss = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const mmss = s => { s = Math.max(0, Math.floor(s) || 0); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const dkey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 
 /* ---------- saved history under the viewer's sign-in (falls back to this browser) ---------- */
@@ -527,10 +551,10 @@ async function initSync(){
 }
 
 /* ---------- cues: beeps, voice, vibration, screen ---------- */
-let ac = null, wl = null, awakeFail = false, tts = null, ttsDone = false, ttsOff = false;
+let ac = null, wl = null, wlBusy = false, wlWant = false, wlTry = 0, awakeFail = false, tts = null, ttsDone = false, ttsOff = false, utt = null;
 function audio(){
   if(S.cues === 'off') return null;
-  try{ ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if(ac.state === 'suspended') ac.resume(); }catch(err){ ac = null; }
+  try{ ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if(ac.state !== 'running' && ac.state !== 'closed'){ const p = ac.resume(); if(p && p.catch) p.catch(() => {}); } }catch(err){ ac = null; }
   return ac;
 }
 function beep(freq, ms){
@@ -546,7 +570,7 @@ function beep(freq, ms){
 }
 const voiceOK = () => (!!tts && !ttsOff) || !ttsDone || ('speechSynthesis' in window);
 function browserVoice(text){
-  try{ const ss = window.speechSynthesis; if(!ss) return; ss.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en'; ss.speak(u); }catch(err){}
+  try{ const ss = window.speechSynthesis; if(!ss) return; ss.cancel(); if(ss.paused) ss.resume(); const u = utt = new SpeechSynthesisUtterance(text); u.lang = 'en'; ss.speak(u); }catch(err){}
 }
 function speak(text){
   if(S.cues !== 'voice' || !text) return;
@@ -563,14 +587,25 @@ async function initVoice(){
 }
 function buzz(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(err){} }
 async function wake(on){
+  wlWant = on;
+  if(wlBusy) return;
   try{
     if(on){
-      if(!wl){ if(!navigator.wakeLock) throw new Error('no wake lock'); wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); }
+      if(!wl){
+        wlTry = now();
+        if(!navigator.wakeLock) throw new Error('no wake lock');
+        wlBusy = true;
+        const w = await navigator.wakeLock.request('screen');
+        wlBusy = false;
+        if(!wlWant){ w.release().catch(() => {}); return; }
+        wl = w; w.addEventListener('release', () => { if(wl === w) wl = null; });
+      }
       awakeFail = false;
     }else if(wl){ const w = wl; wl = null; await w.release(); }
-  }catch(err){ wl = null; if(on) awakeFail = true; }
+  }catch(err){ wlBusy = false; if(on){ wl = null; awakeFail = true; } }
 }
 function tell(t){ $('say').textContent = t; speak(t); }
+const speakOut = tell;
 
 /* ---------- session ---------- */
 function buildSteps(){
@@ -601,26 +636,29 @@ function defaultReps(e, r){
 }
 function enter(){
   const t = now();
-  if(run.pa !== null){ run.pt += t - run.pa; run.pa = null; }
+  if(run.pa !== null){ run.pt += t - run.pa; run.pa = t; }   /* a paused session stays paused on the new step */
   run.t0 = t; run.sp = 0; run.extra = 0; run.lb = ''; run.hf = 0; figDir = 1;
+  lastStep = t; armed = 0; if(armT) clearTimeout(armT);
   const s = run.steps[run.i], e = s.x != null ? EX[s.x] : null, L = e ? lvl(e) : null;
+  const tell = text => { if(run.pa !== null) $('say').textContent = text; else speakOut(text); };   /* no speech while paused */
   if(s.k === 'warm') tell((s.w === 0 ? 'Warm-up. ' : '') + WARM[s.w].n + '.');
   else if(s.k === 'work'){ run.n = defaultReps(e, s.r); tell(L.n + '. ' + L.lo + ' to ' + L.hi + ' reps' + (L.each ? ' each ' + L.each + '.' : '.')); }
   else if(s.k === 'set') tell(L.n + '. Get into position.');
   else if(s.k === 'hold') tell('Hold for ' + s.dur + ' seconds.');
   else { const n = run.steps[run.i + 1]; tell((n.r !== s.r ? 'Round ' + (s.r + 1) + ' done. ' : '') + 'Rest. Next, ' + lvl(EX[n.x]).n + '.'); }
+  stash();
 }
 function start(){
   audio();
   const t = now();
-  run = {steps:buildSteps(), rounds:S.rounds, i:0, t0:t, sp:0, pt:0, pa:null, extra:0, began:t, reps:{}, n:0, lb:'', hf:0};
+  run = {steps:buildSteps(), rounds:S.rounds, i:0, t0:t, sp:0, pt:0, pa:null, extra:0, began:t, reps:{}, alt:{}, n:0, lb:'', hf:0};
   fin = null;
   enter(); loop(true); wake(true); lock(true); render();
 }
 function next(log){
   const s = run.steps[run.i];
   if(s.k === 'work' && log){ const id = EX[s.x].id; (run.reps[id] = run.reps[id] || [])[s.r] = run.n; }
-  if(s.k === 'hold'){ const id = EX[s.x].id; (run.reps[id] = run.reps[id] || [])[s.r] = Math.min(s.dur, Math.round(stepMs() / 1000)); }
+  if(s.k === 'hold'){ const id = EX[s.x].id, a = run.reps[id] = run.reps[id] || []; a[s.r] = Math.max(a[s.r] || 0, Math.min(s.dur, Math.round(stepMs() / 1000))); }   /* a redone hold never lowers what was logged */
   run.i++;
   if(run.i >= run.steps.length){ finish(true); return; }
   enter(); render();
@@ -631,13 +669,15 @@ function shiftLevel(d){
   if(!n) return;
   const e = EX[n.x], to = stepLv(e, S.lv[e.id], d);
   if(to < 0) return;
+  const from = S.lv[e.id], a = run.reps[e.id], alt = run.alt[e.id] = run.alt[e.id] || {};
+  if(a) alt[from] = a.slice();
   S.lv[e.id] = to; changed();
-  const a = run.reps[e.id];
-  if(a){ for(let i = 0; i < n.r; i++) if(a[i] != null) a[i] = 0; if(a.length > n.r) a.length = n.r; }   /* earlier rounds were a different level */
+  if(alt[to]) run.reps[e.id] = alt[to].slice();   /* back at a level used earlier in this session: its reps return */
+  else if(a){ for(let i = 0; i < n.r; i++) if(a[i] != null) a[i] = 0; if(a.length > n.r) a.length = n.r; }   /* earlier rounds were a different level */
   const L = lvl(e);
   if(s.k === 'work') run.n = defaultReps(e, n.r);
   tell(L.n + '. ' + (e.timed ? 'Hold ' + S.hold + ' seconds.' : L.lo + ' to ' + L.hi + ' reps' + (L.each ? ' each ' + L.each + '.' : '.')));
-  renderList(); render();
+  stash(); renderList(); render();
 }
 function skipWarm(){
   while(run.steps[run.i] && run.steps[run.i].k === 'warm') run.i++;
@@ -653,17 +693,20 @@ function togglePause(){
   if(!run) return;
   const t = now();
   if(run.pa === null){ run.pa = t; hush(); }
-  else { const d = t - run.pa; run.sp += d; run.pt += d; run.pa = null; audio(); }
-  render();
+  else { const d = t - run.pa; run.sp += d; run.pt += d; run.pa = null; audio(); wake(true); }
+  stash(); render();
 }
 function finish(complete){
   const dur = Math.round(totalMs() / 1000);
-  const entry = {ts:now(), dur, rounds:run.rounds, hold:S.hold, lv:Object.assign({}, S.lv), reps:{}, partial:!complete};
+  let ts = run.began;   /* filed under the day it started */
+  while(H.some(h => h.ts === ts)) ts++;
+  const entry = {ts, dur, rounds:run.rounds, hold:S.hold, lv:Object.assign({}, S.lv), reps:{}, partial:!complete};
   let any = false;
   EX.forEach(e => { entry.reps[e.id] = Array.from(run.reps[e.id] || [], v => v == null ? 0 : v); if(entry.reps[e.id].some(v => v > 0)) any = true; });
-  if(any){ H.push(entry); save(); pushSession(entry); }
-  fin = {dur, partial:!complete, saved:any};
-  run = null; armed = 0;
+  let kept = true;
+  if(any){ H.push(entry); kept = save(); pushSession(entry); }
+  fin = {dur, partial:!complete, saved:any && kept, failed:any && !kept};
+  run = null; armed = 0; lastStep = now(); stash();
   loop(false); wake(false); lock(false);
   if(complete){ beep(880, 600); buzz(400); tell('Session complete.'); } else { hush(); $('say').textContent = 'Session ended.'; }
   render(); renderWeek(); renderLast();
@@ -671,6 +714,7 @@ function finish(complete){
 function tick(){
   if(!run) return;
   const s = run.steps[run.i];
+  if(!wl && !wlBusy && !document.hidden && now() - wlTry > 5000) wake(true);   /* iOS can drop the lock while the app stays open */
   if(s.dur != null && run.pa === null){
     const rem = s.dur + run.extra - stepMs() / 1000;
     if(rem <= 0){ beep(988, 420); buzz(200); next(false); return; }
@@ -697,10 +741,10 @@ function paintFig(p){
 function figFrame(ts){
   figRaf = 0;
   if(!figDm) return;
-  if(!document.hidden){
+  if(!document.hidden && !(run && run.pa !== null)){
     const tau = (ts - figT0) / ((figDm.period || 2.6) * 1000);
     let u = figDm.b || figDm.rot ? 0.5 - 0.5 * Math.cos(tau * 2 * Math.PI) : 0;
-    if(figDm.dwell) u = Math.min(1, u * 1.6);
+    if(figDm.dwell) u = Math.min(1, u * figDm.dwell);
     paintFig(figPaths(figDm, u, tau));
   }
   figRaf = requestAnimationFrame(figFrame);
@@ -739,6 +783,13 @@ function drawRail(rounds, doneCount, nowIdx){
   }
   rail.setAttribute('aria-label', doneCount + ' of ' + rounds * EX.length + ' sets done, ' + rounds + ' rounds');
 }
+function lastAt(e){   /* reps from the newest saved session at the level now selected */
+  for(let i = H.length - 1; i >= 0; i--){
+    const h = H[i], a = h.reps[e.id];
+    if(h.lv[e.id] === S.lv[e.id] && a && a.some(v => v > 0)) return a.map(v => v > 0 ? Number(v) : '–').join(' · ') + (e.timed ? ' s' : '');
+  }
+  return '';
+}
 const exDemo = e => ({key:e.id + ':' + S.lv[e.id], dm:DEMO[e.id][S.lv[e.id]]});
 function render(){
   let phase = '', eyebrow, clock, title, detail, digits, cue, primary, frac = 0, showReps = false, curId = '', each = '', canLv = false;
@@ -770,24 +821,25 @@ function render(){
     }else{
       const n = run.steps[run.i + 1], ne = EX[n.x], nL = lvl(ne);
       phase = 'rest'; eyebrow = n.r !== s.r ? 'Rest · round ' + (s.r + 1) + ' done' : 'Rest';
+      const lt = lastAt(ne);
       title = 'Next: ' + nL.n; detail = (nL.d ? cap(nL.d) + ' · ' : '') + target(ne, nL);
-      digits = mmss(Math.ceil(rem)); cue = nL.cue; primary = 'Skip rest'; canLv = true; curId = ne.id; doneCount = idx + 1; demo = exDemo(ne);
+      digits = mmss(Math.ceil(rem)); cue = (lt ? 'Last time: ' + lt + '. ' : '') + nL.cue; primary = 'Skip rest'; canLv = true; curId = ne.id; doneCount = idx + 1; demo = exDemo(ne);
     }
-    if(run.pa !== null) eyebrow += ' · paused';
+    if(run.pa !== null){ clock = 'Paused'; primary = 'Resume'; }
   }else if(fin){
     eyebrow = fin.partial ? 'Session ended early' : 'Session complete';
     title = fin.partial ? 'Stopped' : 'All rounds done';
-    detail = fin.saved ? 'Saved to Last session' : 'No sets were logged, so nothing was saved';
+    detail = fin.saved ? 'Saved to Last session' : fin.failed ? 'Could not save this session on this phone' : 'No sets were logged, so nothing was saved';
     digits = mmss(fin.dur); clock = 'Total time'; mode = 'nums';
-    cue = fin.saved ? 'Last session shows your reps and what to change next time.' : 'Start again whenever you are ready.';
+    cue = fin.saved ? 'Last session shows your reps and what to change next time.' : fin.failed ? 'Storage is full or blocked. Your reps show in Last session until the app closes.' : 'Start again whenever you are ready.';
     primary = 'Back to start';
     if(!fin.partial) doneCount = rounds * EX.length;
   }else{
     eyebrow = 'Up first'; clock = 'About ' + estimate() + ' min'; title = 'Warm-up';
     detail = '5 guided minutes, then ' + S.rounds + ' rounds of ' + EX.length + ' exercises';
-    digits = '5:00'; cue = 'Five one-minute moves: march, arm circles, hip hinge, half squat and step-back lunge.'; primary = 'Start workout';
+    digits = '5:00'; cue = 'Five one-minute moves: march, arm circles, hip hinge, step-back lunge and easy push-ups.'; primary = 'Start workout';
   }
-  $('stage').className = 'stage' + (phase ? ' ' + phase : '');
+  $('stage').className = 'stage' + (phase ? ' ' + phase : '') + (run && run.pa !== null ? ' paused' : '');
   $('show').className = 'show ' + mode;
   $('eyebrow').textContent = eyebrow; $('clock').textContent = clock; $('title').textContent = title;
   $('detail').textContent = detail; $('cue').textContent = cue; $('go').textContent = primary; $('setTime').textContent = setTime;
@@ -805,7 +857,8 @@ function render(){
   $('back').hidden = !(run && run.i > 0);
   $('plus').hidden = !(s && s.k === 'rest');
   $('nextw').hidden = !(s && s.k === 'warm');
-  $('end').hidden = !run; $('end').textContent = armed ? 'End now?' : 'End';
+  $('end').hidden = !run; $('end').textContent = armed ? 'End now?' : 'End'; $('end').classList.toggle('armed', !!armed);
+  $('end').setAttribute('aria-label', armed ? 'Tap again to end the session' : 'End session');
   $('cues').hidden = !!run; $('cues').textContent = 'Cues: ' + (S.cues === 'voice' && !voiceOK() ? 'beeps' : S.cues);
   EX.forEach(e => { const li = $('row-' + e.id); if(li) li.classList.toggle('cur', e.id === curId); });
 }
@@ -859,37 +912,50 @@ function renderWeek(){
   $('weeknote').textContent = nS + ' of 3 strength sessions and ' + nW + ' of 3 walks done this week. Tap a day to log a 30 to 45 minute walk.';
 }
 function advise(e, h){
-  const li = h.lv[e.id], L = e.levels[li] || lvl(e), a = h.reps[e.id] || [], ni = stepLv(e, li, 1), nx = ni < 0 ? null : e.levels[ni];
+  const li = h.lv[e.id], L = e.levels[li] || lvl(e), a = h.reps[e.id] || [], ni = stepLv(e, li, 1), nx = ni < 0 ? null : e.levels[ni], pi = stepLv(e, li, -1);
   const whole = !h.partial && a.length >= h.rounds, same = S.lv[e.id] === li;
   if(e.timed){
+    const cur = same && S.hold === h.hold;
     if(whole && a.every(v => v >= h.hold)){
-      if(h.hold < 40) return {t:'Held ' + h.hold + ' seconds in every round. Add 10 seconds.', label:'Set plank hold to ' + (h.hold + 10) + ' seconds', act: same && S.hold === h.hold ? () => { S.hold = h.hold + 10; } : null};
+      if(h.hold < 40) return {t:'Held ' + h.hold + ' seconds in every round. Add 10 seconds.', label:'Set plank hold to ' + (h.hold + 10) + ' seconds', act: cur ? () => { S.hold = h.hold + 10; } : null};
       if(nx) return {t:'Held ' + h.hold + ' seconds in every round. Move up a level.', label:'Switch to ' + full(nx) + ' at 20 seconds', act: same ? () => { S.lv[e.id] = ni; S.hold = 20; } : null};
-      return {t:'Top level held for ' + h.hold + ' seconds. Add a fourth round.'};
+      if(h.hold < 60) return {t:'Top level held for ' + h.hold + ' seconds. Go to 60.', label:'Set plank hold to 60 seconds', act: cur ? () => { S.hold = 60; } : null};
+      if(h.rounds < 4) return {t:'Top level held for 60 seconds. Add a fourth round.', label:'Set rounds to 4 (about ' + Math.round(estimate() / S.rounds) + ' minutes longer)', act: same && S.rounds === h.rounds ? () => { S.rounds = 4; } : null};
+      return {t:'Top level, 60 seconds, 4 rounds. Nothing harder here.'};
+    }
+    if(whole && h.hold > 20 && a.every(v => v < 0.6 * h.hold)){
+      const to = h.hold === 60 ? 40 : h.hold - 10;
+      return {t:'Well short of ' + h.hold + ' seconds in every round. Shorten the hold and build back up.', label:'Set plank hold to ' + to + ' seconds', act: cur ? () => { S.hold = to; } : null};
     }
     return {t:'Repeat until you hold ' + h.hold + ' seconds in every round.'};
   }
   if(whole && a.every(v => v >= L.hi)){
     if(nx) return {t:'Reached ' + L.hi + ' in every round. Move up a level.', label:'Switch to ' + full(nx), act: same ? () => { S.lv[e.id] = ni; } : null};
-    return {t:'Top level. Lower for 3 seconds on every rep.'};
+    return {t:'Top level. Lower for 3 seconds and pause 1 second at the bottom.' + (h.rounds < 4 ? ' When that reaches ' + L.hi + ' too, add a fourth round.' : '')};
   }
+  const done = a.filter(v => v > 0);
+  if(whole && done.length && done.every(v => v < L.lo) && pi >= 0)
+    return {t:'Under ' + L.lo + ' in every round. Step down a level and build back up.', label:'Switch to ' + full(e.levels[pi]), act: same ? () => { S.lv[e.id] = pi; } : null};
   return {t:'Stay at this level until every round reaches ' + L.hi + '.'};
 }
+function dayText(ts){ try{ return new Date(ts).toLocaleDateString(undefined, {weekday:'short', day:'numeric', month:'short'}); }catch(err){ return dkey(new Date(ts)); } }
 function renderLast(){
   const box = $('lastBody'); box.textContent = '';
   const h = H[H.length - 1];
   if(!h){ const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'No session logged yet. Finish one and your reps show here, with what to change next time.'; box.appendChild(p); return; }
   const head = document.createElement('p'); head.className = 'lhead';
-  let when = ''; try{ when = new Date(h.ts).toLocaleDateString(undefined, {weekday:'short', day:'numeric', month:'short'}); }catch(err){ when = dkey(new Date(h.ts)); }
-  head.textContent = when + ' · ' + mmss(h.dur) + (h.partial ? ' · ended early' : '') + ' · ' + H.length + (H.length === 1 ? ' session logged' : ' sessions logged');
+  head.textContent = dayText(h.ts) + ' · ' + mmss(h.dur) + (h.partial ? ' · ended early' : '') + ' · ' + H.length + (H.length === 1 ? ' session logged' : ' sessions logged');
   box.appendChild(head);
   EX.forEach(e => {
-    const L = e.levels[h.lv[e.id]] || lvl(e), a = h.reps[e.id] || [], ad = advise(e, h);
+    const L = e.levels[h.lv[e.id]] || lvl(e), a = h.reps[e.id] || [];
+    let src = h;   /* a session ended early cannot say much: take the advice from the last full one at the same level */
+    if(h.partial) for(let i = H.length - 2; i >= 0; i--){ const x = H[i]; if(!x.partial && x.lv[e.id] === h.lv[e.id] && (x.reps[e.id] || []).length >= x.rounds){ src = x; break; } }
+    const ad = advise(e, src);
     const row = document.createElement('div'); row.className = 'lrow';
     const b = document.createElement('b'); b.textContent = full(L);
     const rp = document.createElement('span'); rp.className = 'rp';
     rp.textContent = a.length ? a.map(v => !(v > 0) ? '–' : e.timed ? Number(v) + ' s' : String(Number(v))).join(' · ') : 'not reached';
-    const t = document.createElement('span'); t.className = 'ad'; t.textContent = ad.t;
+    const t = document.createElement('span'); t.className = 'ad'; t.textContent = (src !== h ? 'From ' + dayText(src.ts) + ': ' : '') + ad.t;
     row.append(b, rp, t);
     if(ad.act && !run){
       const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'up-' + e.id; btn.textContent = ad.label;
@@ -908,31 +974,36 @@ function setCues(v){
 }
 $('go').addEventListener('click', () => {
   audio();
+  if(now() - lastStep < 400) return;   /* a bounced second tap must not act on the next screen */
   if(!run){ if(fin){ fin = null; render(); } else start(); return; }
+  if(run.pa !== null){ togglePause(); return; }
   const k = run.steps[run.i].k;
   if(k === 'warm') skipWarm(); else next(k === 'work');
 });
 $('pause').addEventListener('click', togglePause);
-$('plus').addEventListener('click', () => { if(run && run.steps[run.i].k === 'rest'){ run.extra += 15; run.lb = ''; render(); } });
-$('nextw').addEventListener('click', () => { if(run && run.steps[run.i].k === 'warm') next(false); });
-$('back').addEventListener('click', back);
+$('plus').addEventListener('click', () => { if(run && run.steps[run.i].k === 'rest'){ run.extra += 15; run.lb = ''; stash(); render(); } });
+$('nextw').addEventListener('click', () => { if(now() - lastStep < 400) return; if(run && run.steps[run.i].k === 'warm') next(false); });
+$('back').addEventListener('click', () => { if(now() - lastStep >= 400) back(); });
 $('easier').addEventListener('click', () => shiftLevel(-1));
 $('harder').addEventListener('click', () => shiftLevel(1));
 $('end').addEventListener('click', () => {
   if(!run) return;
-  if(!armed){ armed = 1; if(armT) clearTimeout(armT); armT = setTimeout(() => { armed = 0; render(); }, 3000); render(); return; }
+  if(!armed){ armed = 1; armAt = now(); if(armT) clearTimeout(armT); armT = setTimeout(() => { armed = 0; render(); }, 3000); $('say').textContent = 'Tap End again to stop the session.'; render(); return; }
+  if(now() - armAt < 500) return;
   if(armT) clearTimeout(armT);
   finish(false);
 });
 $('cues').addEventListener('click', () => { const order = voiceOK() ? ['beeps', 'voice', 'off'] : ['beeps', 'off']; setCues(order[(order.indexOf(S.cues) + 1) % order.length]); });
 $('cueopt').addEventListener('change', ev => { const t = ev.target; if(t && t.name === 'cues') setCues(t.value); });
-$('repMinus').addEventListener('click', () => { if(run){ run.n = Math.max(0, run.n - 1); render(); } });
-$('repPlus').addEventListener('click', () => { if(run){ run.n = Math.min(99, run.n + 1); render(); } });
+$('repMinus').addEventListener('click', () => { if(run){ run.n = Math.max(0, run.n - 1); stash(); render(); } });
+$('repPlus').addEventListener('click', () => { if(run){ run.n = Math.min(99, run.n + 1); stash(); render(); } });
 $('opts').addEventListener('change', ev => {
   const t = ev.target; if(!t || !['rounds', 'rest', 'hold'].includes(t.name)) return;
   S[t.name] = Number(t.value); changed(); renderList(); render();
 });
-document.addEventListener('visibilitychange', () => { if(!document.hidden){ if(run) wake(true); render(); } });
+document.addEventListener('visibilitychange', () => { if(document.hidden) stash(); else { if(run){ wake(true); audio(); } render(); } });
+window.addEventListener('pagehide', stash);
+$('stage').addEventListener('click', () => { if(run) audio(); }, true);   /* any tap on the timer brings sound back after a lock or a call */
 
 /* ---------- start-up ---------- */
 function boot(data){
@@ -940,16 +1011,15 @@ function boot(data){
   const r = data && data.run;
   if(r && Array.isArray(r.steps) && r.steps[r.i]){
     const d = now() - (data.at || now());
-    run = r; run.t0 += d; run.began += d;
+    run = r; run.t0 += d; run.began += d; run.alt = run.alt || {};
     if(run.pa !== null) run.pa += d; else run.pa = now();
     loop(true); lock(true);
   }
   render();
   initVoice(); initSync();
 }
-const hot = window.claude && window.claude.hot;
 try{ if(hot && hot.snapshot) hot.snapshot(() => ({run, at: now()})); }catch(err){}
-if(hot && hot.ready) hot.ready(boot); else boot((hot && hot.data) || {});
+if(hot && hot.ready) hot.ready(boot); else boot((hot && hot.data) || (hot ? null : unstash()) || {});
 })();
 </script>
 </body>
