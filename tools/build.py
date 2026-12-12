@@ -76,12 +76,14 @@ rep("</div>\n</main>", """<style>
 .bkrow{display:flex;flex-wrap:wrap;gap:8px}
 .bkrow button,.bkrow label{display:inline-flex;align-items:center;min-height:44px;padding:10px 14px;border-radius:10px;border:1.5px solid var(--ink);background:transparent;font-weight:700;font-size:.875rem;cursor:pointer}
 #bkfile:focus-visible+label{outline:3px solid currentColor;outline-offset:2px}
+#bklast{margin:0 0 10px;font-size:.875rem;font-weight:700}
 #bkmsg{margin:8px 0 0;font-size:.875rem;color:var(--muted);min-height:1.4em}
 </style>
 <section class="blk" id="backup">
   <h2>Backup</h2>
   <p class="sub">Everything is stored on this device. Save a backup file now and then, and restore it here if you reinstall the app or change phones.</p>
   <div class="bkrow"><button type="button" id="bksave">Save a backup</button><input class="sr" type="file" id="bkfile" accept="application/json,.json"><label for="bkfile">Restore from a backup</label></div>
+  <p id="bklast"></p>
   <p id="bkmsg" role="status"></p>
 </section>
 
@@ -90,7 +92,15 @@ rep("</div>\n</main>", """<style>
 rep("</body>", """<script>
 (() => {
   'use strict';
-  const KEY = 'bwct.v1', msg = t => { document.getElementById('bkmsg').textContent = t; };
+  const KEY = 'bwct.v2', BK = 'bwct.bk', msg = t => { document.getElementById('bkmsg').textContent = t; };
+  function last(){   /* when the last backup was made, and how many sessions are not in it */
+    let t = 0, n = 0;
+    try{ t = Number(localStorage.getItem(BK)) || 0; const d = JSON.parse(localStorage.getItem(KEY) || 'null'); n = d && Array.isArray(d.h) ? d.h.filter(h => h && h.ts > t).length : 0; }catch(err){}
+    const days = Math.floor((Date.now() - t) / 86400000);
+    document.getElementById('bklast').textContent = (t ? 'Last backup: ' + (days < 1 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago') + '.' : 'No backup saved yet.') + (n ? ' ' + n + (n === 1 ? ' session is' : ' sessions are') + ' not in a backup.' : '');
+  }
+  const done = () => { try{ localStorage.setItem(BK, String(Date.now())); }catch(err){} last(); };
+  last(); document.addEventListener('visibilitychange', last); new MutationObserver(last).observe(document.getElementById('lastBody'), {childList:true});   /* Last session is redrawn whenever a session is saved */
   document.getElementById('bksave').addEventListener('click', async () => {
     let raw = null;
     try{ raw = localStorage.getItem(KEY); }catch(err){}
@@ -99,7 +109,7 @@ rep("</body>", """<script>
     const file = new File([raw], name, {type:'application/json'});
     let tried = false;
     try{
-      if(navigator.canShare && navigator.canShare({files:[file]})){ tried = true; await navigator.share({files:[file], title:'Bodyweight circuit backup'}); msg('Share sheet closed. Check the backup file is where you sent it.'); return; }
+      if(navigator.canShare && navigator.canShare({files:[file]})){ tried = true; await navigator.share({files:[file], title:'Bodyweight circuit backup'}); done(); msg('Share sheet closed. Check the backup file is where you sent it.'); return; }
     }catch(err){ if(err && err.name === 'AbortError'){ msg('Backup cancelled.'); return; } }
     /* a download link does nothing inside an iPhone home-screen app, so do not pretend it worked there */
     if(navigator.standalone){ msg(tried ? 'Could not open the share sheet. Tap Save a backup again.' : 'This iPhone cannot share files from the home-screen app, so no backup was saved.'); return; }
@@ -107,7 +117,7 @@ rep("</body>", """<script>
       const a = document.createElement('a'), url = URL.createObjectURL(file);
       a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
-      msg('Download started: ' + name + '.');
+      done(); msg('Download started: ' + name + '.');
     }catch(err){ msg('Could not save a backup on this device.'); }
   });
   document.getElementById('bkfile').addEventListener('change', async ev => {
@@ -116,6 +126,7 @@ rep("</body>", """<script>
     try{
       const d = JSON.parse(await f.text());
       if(!d || typeof d !== 'object' || !d.s || typeof d.s !== 'object' || !Array.isArray(d.h)) throw new Error('not a backup');
+      if(d.h.some(h => h && h.lv && Object.keys(h.lv).some(k => typeof h.lv[k] !== 'string'))) throw new Error('old backup');   /* levels saved by position, from before they had names */
       let cur = null;
       try{ cur = JSON.parse(localStorage.getItem(KEY) || 'null'); }catch(err){}
       if(cur && Array.isArray(cur.h)){   /* keep sessions and walks already on this device */

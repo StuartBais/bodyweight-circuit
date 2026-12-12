@@ -1,6 +1,6 @@
 # Bodyweight circuit timer
 
-A guided timer for a three-round bodyweight circuit: a five-move warm-up, six exercises per round, rest countdowns, a rep counter, animated demos of every move and a weekly log. It runs entirely in the browser and works offline once it has been opened one time.
+A guided timer for a three-round bodyweight circuit: a five-move warm-up, six exercises per round, rest countdowns, a rep counter, animated demos of every move, a weekly log and a progress chart for each exercise. It runs entirely in the browser and works offline once it has been opened one time.
 
 ## Put it on an iPhone
 
@@ -20,4 +20,5 @@ A guided timer for a three-round bodyweight circuit: a five-move warm-up, six ex
 - `index.html`, `sw.js`, `manifest.webmanifest`: the built app. Do not edit these by hand.
 - `src/index.html`: the source page.
 - `tools/build.py`: rebuilds the app from the source page (`python3 tools/build.py`).
+- `tools/check.js`: automated run-through of the built app (`node tools/check.js`, needs Playwright).
 - `fonts/`: Sofia Sans Extra Condensed and Schibsted Grotesk, both under the SIL Open Font License 1.1 (licence texts alongside).

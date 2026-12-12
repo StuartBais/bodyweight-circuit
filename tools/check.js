@@ -1,0 +1,123 @@
+#!/usr/bin/env node
+/* Run-through of the built app in a headless browser. Not part of the app: it needs Node and Playwright.
+
+   node tools/check.js
+
+   Serves the repository root on a free port, drives the app at two phone sizes and exits non-zero on any failure.
+   Rebuild first (python3 tools/build.py): this tests index.html and sw.js, not src/index.html. */
+const http = require('http'), fs = require('fs'), path = require('path');
+const { chromium } = require('playwright');
+
+const ROOT = path.resolve(__dirname, '..');
+const TYPES = { '.html':'text/html', '.js':'text/javascript', '.webmanifest':'application/manifest+json', '.png':'image/png', '.woff2':'font/woff2' };
+const server = http.createServer((req, res) => {
+  let p = decodeURIComponent(req.url.split('?')[0]); if(p.endsWith('/')) p += 'index.html';
+  const f = path.join(ROOT, p);
+  if(!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()){ res.writeHead(404); res.end('not found'); return; }
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
+});
+
+let failed = 0;
+const ok = (cond, what) => { if(cond) console.log('  ok   ' + what); else { failed++; console.log('  FAIL ' + what); } };
+
+async function session(browser, url, w, h){
+  console.log(`\n${w} x ${h}`);
+  const ctx = await browser.newContext({ viewport:{ width:w, height:h } }), p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if(m.type() === 'error') errs.push(m.text()); });
+  await p.clock.install({ time:new Date('2026-06-01T23:40:00') });
+  await p.goto(url); await p.clock.runFor(1500);
+  const txt = id => p.textContent(id), wait = ms => p.clock.runFor(ms), tap = async id => { await p.click(id); await wait(600); };
+  const store = k => p.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null'), k);
+  const inView = async id => { const r = await p.$eval(id, e => { const b = e.getBoundingClientRect(); return [b.top, b.bottom, b.height]; }); return r[0] >= 0 && r[1] <= h; };
+
+  ok((await txt('#go')) === 'Start workout', 'opens on the start screen');
+  ok(await p.$$eval('#list select', s => s.length) === 6, 'six level pickers');
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
+
+  await p.click('#go'); await p.click('#go'); await wait(600);
+  ok((await txt('#eyebrow')).includes('1 of 5'), 'a double tap on Start does not skip the first warm-up move');
+  await tap('#go');
+  ok((await txt('#eyebrow')).startsWith('Round 1') && (await txt('#go')) === 'Done, start rest', 'Skip warm-up reaches the first set');
+  ok(await inView('#go') && await inView('#pause'), 'main button and Pause row are on screen during a set');
+  const small = await p.$$eval('#stage button', bs => bs.filter(b => b.offsetParent && (b.getBoundingClientRect().height < 44)).map(b => b.id));
+  ok(small.length === 0, 'every timer button is at least 44 px tall ' + small.join(','));
+
+  // log each side separately
+  await tap('#split'); await tap('#repMinus2');
+  ok(!(await p.isHidden('#reps2')) && (await txt('#repUnit')) === 'left leg', 'L / R shows a counter for each side');
+  ok(await inView('#go'), 'main button still on screen with two counters');
+  ok(await p.evaluate(() => document.getElementById('repPlus').getBoundingClientRect().right <= document.getElementById('go').getBoundingClientRect().right + 0.5), 'both counters fit the width');
+  const left = Number(await txt('#repN')), right = Number(await txt('#repN2'));
+  await tap('#go');
+  ok((await txt('#eyebrow')) === 'Rest' && (await txt('#title')).startsWith('Next:'), 'Done starts the rest');
+  ok(await inView('#go') && await inView('#pause'), 'main button and Pause row are on screen during a rest');
+  let r = await store('bwct.run');
+  ok(r && r.run.reps.squat[0] === Math.min(left, right) && r.run.lr.squat[0][1] === right, 'set saved as the weaker side, with both sides kept');
+
+  // Easier then Harder is a no-op on logged reps
+  await tap('#go'); await tap('#go');                         // push set done -> rest before lunge
+  await tap('#go'); await tap('#back'); await tap('#back');   // onto lunge set, back to the rest, back to the push set
+  await tap('#go');                                           // push done again -> rest
+  const before = JSON.stringify((await store('bwct.run')).run.reps);
+  await tap('#easier'); await tap('#harder');
+  ok(JSON.stringify((await store('bwct.run')).run.reps) === before, 'Easier then Harder leaves logged reps alone');
+
+  // pause survives a step change; a double tap on Resume only resumes
+  await tap('#pause'); await tap('#back');
+  ok((await txt('#clock')) === 'Paused' && (await txt('#go')) === 'Resume', 'Back while paused stays paused');
+  await p.click('#go'); await p.click('#go'); await wait(600);
+  ok((await txt('#go')) === 'Done, start rest', 'double tap on Resume does not also log the set');
+  await tap('#go');
+
+  // skip an exercise for today (lunge is next)
+  await p.click('#skipx'); await p.click('#skipx'); await wait(100);
+  ok((await txt('#title')).includes('lunge') || (await txt('#title')).includes('Lunge'), 'a bounced double tap on Skip does nothing');
+  await wait(600); await tap('#skipx');
+  ok(!/lunge/i.test(await txt('#title')), 'Skip, tapped twice, drops the exercise: next is ' + (await txt('#title')));
+  ok((await store(STORE)) === null || (await store(STORE)).s.lv.lunge === 'walking', 'skipping does not change the saved level');
+
+  // reload mid-session, after midnight
+  await p.goto('about:blank'); await p.clock.setFixedTime(new Date('2026-06-02T00:20:00')); await p.goto(url);
+  ok((await txt('#go')) === 'Resume' && (await txt('#clock')) === 'Paused', 'a reload resumes the session, paused');
+  ok(await p.$$eval('#lastBody button', b => b.length) === 0, 'no advice buttons while a session runs');
+  await p.clock.install({ time:new Date('2026-06-02T00:20:01') });
+  await p.reload(); await p.clock.runFor(500);
+  await tap('#go');
+
+  // run the rest of the session: log sets, let timers run out
+  for(let i = 0; i < 80 && (await txt('#go')) !== 'Back to start'; i++){
+    const g = await txt('#go');
+    if(g === 'Done, start rest' || g === 'Done, finish') await tap('#go'); else { await p.clock.fastForward(g === 'Skip rest' ? 61000 : 46000); await wait(400); }
+  }
+  ok((await txt('#eyebrow')) === 'Session complete', 'the session finishes on its own after the last plank');
+  const d = await store(STORE), e = d && d.h[0];
+  ok(e && d.h.length === 1 && !e.partial, 'one full session saved');
+  ok(e && new Date(e.ts).getDate() === 1, 'filed under the day it started, not the day it ended');
+  ok(e && e.reps.squat.length === 3 && e.reps.plank.every(v => v === 40) && e.rest === 60, 'reps for every round, full plank holds, rest time recorded');
+  ok(e && e.skip && e.skip[0] === 'lunge' && e.lr && e.lr.squat, 'skip and per-side reps recorded');
+  ok((await store('bwct.run')) === null, 'the in-progress copy is removed at the end');
+  ok(/skipped/.test(await txt('#lastBody')), 'Last session shows the skipped exercise');
+  ok(await p.$$eval('#progBody svg', s => s.length) === 5, 'Progress draws a chart for each exercise done');
+  ok(/1 session is not in a backup/.test(await txt('#bklast')), 'Backup shows what is not backed up');
+  await tap('#go');
+  ok((await txt('#go')) === 'Start workout', 'Back to start');
+  ok(/1 of 3 strength/.test(await txt('#weeknote')), 'This week counts the session');
+
+  // offline
+  await ctx.setOffline(true); await p.reload(); await p.clock.runFor(500);
+  ok((await txt('#go')) === 'Start workout' && (await txt('#lastBody')).includes('skipped'), 'loads offline with its saved data');
+  ok(await p.evaluate(async () => { await document.fonts.ready; return document.fonts.check('800 20px "Sofia Sans Extra Condensed"') && document.fonts.check('400 16px "Schibsted Grotesk"'); }), 'fonts load offline');
+  ok(errs.length === 0, 'no console errors ' + errs.join(' | '));
+  await ctx.close();
+}
+
+const STORE = 'bwct.v2';
+server.listen(0, async () => {
+  const url = `http://localhost:${server.address().port}/`;
+  const browser = await chromium.launch();
+  try{ await session(browser, url, 390, 844); await session(browser, url, 375, 647); }
+  catch(err){ failed++; console.log('  FAIL crashed: ' + err.message); }
+  await browser.close(); server.close();
+  console.log(failed ? `\n${failed} failed` : '\nall passed');
+  process.exit(failed ? 1 : 0);
+});
