@@ -35,6 +35,16 @@ font_css = "\n".join(
     for fam, w, f in FONTS
 )
 
+# ---- iPhone start-up screens: one <link> per file drawn by tools/splash.js ----
+import re
+splash_links = ""
+for f in sorted((ROOT / "icons" / "splash").glob("*.png")):
+    m = re.fullmatch(r"(\d+)x(\d+)@(\d)-(light|dark)", f.stem)
+    if m:
+        w, h, d, mode = m.groups()
+        splash_links += (f'<link rel="apple-touch-startup-image" href="icons/splash/{f.name}" media="(device-width: {w}px) and (device-height: {h}px) '
+                         f'and (-webkit-device-pixel-ratio: {d}) and (orientation: portrait) and (prefers-color-scheme: {mode})">\n')
+
 # ---- head: fonts from this folder, home-screen tags, safe areas ----
 rep('<meta name="viewport" content="width=device-width, initial-scale=1">',
     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">')
@@ -48,7 +58,7 @@ rep("<title>Bodyweight circuit timer</title>\n", """<title>Bodyweight circuit ti
 <meta name="apple-mobile-web-app-title" content="Circuit">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+""" + splash_links + """<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <style>
 """ + font_css + """
 html{background:var(--bg)}
@@ -66,8 +76,8 @@ rep("</div>\n</main>", """<style>
 </style>
 <section class="blk" id="backup">
   <h2>Backup</h2>
-  <p class="sub">Everything is stored on this device. Save a backup file now and then, and restore it here if you reinstall the app or change phones.</p>
-  <div class="bkrow"><button type="button" id="bksave">Save a backup</button><input class="sr" type="file" id="bkfile" accept="application/json,.json"><label for="bkfile">Restore from a backup</label></div>
+  <p class="sub">Everything is stored on this device. Save a backup file now and then, and restore it here if you reinstall the app or change phones. The spreadsheet export is for reading your history elsewhere; it cannot be restored.</p>
+  <div class="bkrow"><button type="button" id="bksave">Save a backup</button><input class="sr" type="file" id="bkfile" accept="application/json,.json"><label for="bkfile">Restore from a backup</label><button type="button" id="bkcsv">Export as a spreadsheet</button></div>
   <p id="bklast"></p>
   <p id="bkmsg" role="status"></p>
 </section>
@@ -86,24 +96,31 @@ rep("</body>", """<script>
   }
   const done = () => { try{ localStorage.setItem(BK, String(Date.now())); }catch(err){} last(); };
   last(); document.addEventListener('visibilitychange', last); new MutationObserver(last).observe(document.getElementById('lastBody'), {childList:true});   /* Last session is redrawn whenever a session is saved */
-  document.getElementById('bksave').addEventListener('click', async () => {
+  const stamp = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  async function give(file, isBackup){   /* share sheet first; a plain download only in a normal browser tab */
+    let tried = false;
+    try{
+      if(navigator.canShare && navigator.canShare({files:[file]})){ tried = true; await navigator.share({files:[file], title:file.name}); if(isBackup) done(); msg('Share sheet closed. Check the file is where you sent it.'); return; }
+    }catch(err){ if(err && err.name === 'AbortError'){ msg('Cancelled.'); return; } }
+    /* a download link does nothing inside an iPhone home-screen app, so do not pretend it worked there */
+    if(navigator.standalone){ msg(tried ? 'Could not open the share sheet. Tap the button again.' : 'This iPhone cannot share files from the home-screen app, so nothing was saved.'); return; }
+    try{
+      const a = document.createElement('a'), url = URL.createObjectURL(file);
+      a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      if(isBackup) done(); msg('Download started: ' + file.name + '.');
+    }catch(err){ msg('Could not save a file on this device.'); }
+  }
+  document.getElementById('bksave').addEventListener('click', () => {
     let raw = null;
     try{ raw = localStorage.getItem(KEY); }catch(err){}
     if(!raw){ msg('Nothing to back up yet. Change a level or finish a session first.'); return; }
-    const d = new Date(), name = 'bodyweight-circuit-backup-' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '.json';
-    const file = new File([raw], name, {type:'application/json'});
-    let tried = false;
-    try{
-      if(navigator.canShare && navigator.canShare({files:[file]})){ tried = true; await navigator.share({files:[file], title:'Bodyweight circuit backup'}); done(); msg('Share sheet closed. Check the backup file is where you sent it.'); return; }
-    }catch(err){ if(err && err.name === 'AbortError'){ msg('Backup cancelled.'); return; } }
-    /* a download link does nothing inside an iPhone home-screen app, so do not pretend it worked there */
-    if(navigator.standalone){ msg(tried ? 'Could not open the share sheet. Tap Save a backup again.' : 'This iPhone cannot share files from the home-screen app, so no backup was saved.'); return; }
-    try{
-      const a = document.createElement('a'), url = URL.createObjectURL(file);
-      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
-      done(); msg('Download started: ' + name + '.');
-    }catch(err){ msg('Could not save a backup on this device.'); }
+    give(new File([raw], 'bodyweight-circuit-backup-' + stamp() + '.json', {type:'application/json'}), true);
+  });
+  document.getElementById('bkcsv').addEventListener('click', () => {
+    const csv = window.bwcCsv ? window.bwcCsv() : '';
+    if(csv.indexOf('\\n') < 0){ msg('No sessions to export yet.'); return; }
+    give(new File([csv], 'bodyweight-circuit-sessions-' + stamp() + '.csv', {type:'text/csv'}), false);
   });
   document.getElementById('bkfile').addEventListener('change', async ev => {
     const f = ev.target.files && ev.target.files[0];

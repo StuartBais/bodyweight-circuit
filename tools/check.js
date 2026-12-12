@@ -41,6 +41,11 @@ async function session(browser, url, w, h){
   ok(await inView('#go') && await inView('#pause'), 'main button and Pause row are on screen during a set');
   const small = await p.$$eval('#stage button', bs => bs.filter(b => b.offsetParent && (b.getBoundingClientRect().height < 44)).map(b => b.id));
   ok(small.length === 0, 'every timer button is at least 44 px tall ' + small.join(','));
+  ok(/^Next: /.test(await txt('#nextUp')), 'the set screen says what comes next');
+  await tap('#show');
+  ok((await p.getAttribute('#show', 'class')).includes('nums') && await inView('#go'), 'tapping the figure switches to the large timer');
+  await tap('#show');
+  ok((await p.getAttribute('#show', 'class')).includes('solo'), 'tapping again brings the figure back');
 
   // log each side separately
   await tap('#split'); await tap('#repMinus2');
@@ -103,10 +108,24 @@ async function session(browser, url, w, h){
   ok((await txt('#go')) === 'Start workout', 'Back to start');
   ok(/1 of 3 strength/.test(await txt('#weeknote')), 'This week counts the session');
 
+  // circuits alternate; edit; walks; spreadsheet
+  ok((await txt('#planT')) === 'Circuit B' && await p.$('#lv-hollow') !== null && (await store(STORE)).s.circ === 'b', 'after a full session the other circuit is up next');
+  ok(await p.evaluate(() => [...document.querySelectorAll('#list svg')].length) === 6, 'circuit B has a figure for every exercise');
+  await p.click('#lastBody .ltools button:first-child'); await wait(200);
+  await p.fill('#ed-squat-0', '11'); await p.click('#lastBody .ltools button:first-child'); await wait(200);
+  ok((await store(STORE)).h[0].reps.squat[0] === 11 && /11 · /.test(await txt('#lastBody')), 'Edit reps changes a saved number');
+  await p.click('#day-0'); await p.click('#day-0'); await wait(200);
+  ok(Object.values((await store(STORE)).w)[0] === 45 && /45 minutes/.test(await txt('#weeknote')), 'two taps on a day log a 45 minute walk');
+  ok((await p.evaluate(() => window.bwcCsv())).split('\r\n').length === 7, 'spreadsheet export has a row per exercise');
+  await p.click('#circ-a + label'); await wait(200);
+  ok((await txt('#planT')) === 'Circuit A' && await p.$('#lv-squat') !== null, 'the circuit can be switched back by hand');
+
   // offline
   await ctx.setOffline(true); await p.reload(); await p.clock.runFor(500);
   ok((await txt('#go')) === 'Start workout' && (await txt('#lastBody')).includes('skipped'), 'loads offline with its saved data');
   ok(await p.evaluate(async () => { await document.fonts.ready; return document.fonts.check('800 20px "Sofia Sans Extra Condensed"') && document.fonts.check('400 16px "Schibsted Grotesk"'); }), 'fonts load offline');
+  await p.click('#lastBody .ltools button:last-child'); await wait(200); await p.click('#lastBody .ltools button:last-child'); await wait(200);
+  ok((await store(STORE)).h.length === 0 && /No session logged/.test(await txt('#lastBody')), 'Delete session, tapped twice, removes it');
   ok(errs.length === 0, 'no console errors ' + errs.join(' | '));
   await ctx.close();
 }

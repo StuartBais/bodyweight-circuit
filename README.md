@@ -1,6 +1,6 @@
 # Bodyweight circuit timer
 
-A guided timer for a three-round bodyweight circuit: a five-move warm-up, six exercises per round, rest countdowns, a rep counter, animated demos of every move, a weekly log and a progress chart for each exercise. It runs entirely in the browser and works offline once it has been opened one time.
+A guided timer for two alternating three-round bodyweight circuits: a five-move warm-up, six exercises per round, rest countdowns, a rep counter, animated demos of every move, a weekly log and a progress chart for each exercise. It runs entirely in the browser and works offline once it has been opened one time.
 
 ## Put it on an iPhone
 
