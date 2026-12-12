@@ -50,6 +50,7 @@ Everything lives in one IIFE at the bottom of `src/index.html`.
 
 - The page is five views switched by the tab bar (`#tabs`, `setView()`): Timer (timer panel and This week), Plan (exercise list), Log (totals, Last session, All sessions), Progress, Settings (settings, Backup, footer). A section belongs to a view through its `data-v` attribute; `body[data-view]` says which one shows. The bar is fixed to the bottom, except on a phone during a session, when it sits under the timer panel so nothing covers the Pause row (`body.running`). From 900 px wide the timer panel always shows.
 - `COOL`: four 45-second stretches. After a finished session the finish screen offers "Cool-down"; `startCool()` runs them as a session of its own (`run.cool`, steps of kind `warm`) that saves nothing. Their figures are in `DEMO.cool`.
+- `YOGA`: a 12-pose flow of about 12 minutes for a day without strength, started from the Yoga button on the start screen (`startYoga()`). It runs like the cool-down (`run.cool` and `run.yoga`, figures in `DEMO.yoga`), saves no history entry, and marks the day in `Y` once five minutes are done. `movesOf()` gives the move list of the run in progress.
 - The finish screen totals the reps, compares them with the last session of that circuit, names any bests (`bestAt()`: highest single round at that level so far) and asks "How did it feel?", saved as `feel` on the entry.
 
 - `CIRC.a` and `CIRC.b`: the two circuits, six exercise slots each; `ALL` is both. `EX` is the exercise list in use: `plan(S.circ, S.len)`, switched by `setCirc()`. With `S.len` at 8 or 10, `plan()` adds moves from the other circuit in the order given by `EXTRA`, keeping the timed hold last. A running session keeps its own list in `run.ids`; `listOf(h)` gives the exercises a saved session contains. Each slot has `id`, `name`, `def` (the default level's key), optional `timed`, and `levels`, listed easiest first (`k` key, `n` name, `d` detail, `lo`/`hi` rep range, `each` = `'leg'` or `'side'`, `cue`). `byKey()`, `lvPos()` and `stepLv()` look levels up and step between them.
@@ -79,7 +80,7 @@ Everything lives in one IIFE at the bottom of `src/index.html`.
 
 ## Saved data: do not break it
 
-Stored in `localStorage` under the key `bwct.v2` as `{ s, h, w }`. `w` maps a day (`YYYY-MM-DD`) to the minutes walked. (`bwct.v1` was the layout before the app was in use; it is ignored and old backups are refused.)
+Stored in `localStorage` under the key `bwct.v2` as `{ s, h, w, y }`. `w` maps a day (`YYYY-MM-DD`) to the minutes walked, `y` to the minutes of yoga. (`bwct.v1` was the layout before the app was in use; it is ignored and old backups are refused.)
 
 - **Levels are stored by their key `k`**, in settings and in every history entry. Never rename or reuse a key that has shipped. Reordering levels, adding one anywhere, or changing `def` is safe. To retire a level, keep its entry so old history still reads.
 - Exercise ids are unique across both circuits and are saved in history, like level keys: never rename one that has shipped.
@@ -115,7 +116,7 @@ This code was checked in desktop Chrome, including with the network off, but wri
 
 ## Checking a change
 
-Before pushing, run `node tools/check.js` after the build. It drives a full session at 390 x 844 and 375 x 647 (double taps, per-side reps, Easier and Harder, pause, skip, reload across midnight, finish, the swap to circuit B, the tabs, the finish summary, the cool-down, opening an old session, editing, notes, the month, walks, export, own moves, the short warm-up, Swap, the easy week, offline, delete) and must end with "all passed". Add a check there when you fix a bug. It cannot judge how things look, so also do this by hand:
+Before pushing, run `node tools/check.js` after the build. It drives a full session at 390 x 844 and 375 x 647 (double taps, per-side reps, Easier and Harder, pause, skip, reload across midnight, finish, the swap to circuit B, the tabs, the finish summary, the cool-down, opening an old session, editing, notes, the month, walks, export, yoga, own moves, the short warm-up, Swap, the easy week, offline, delete) and must end with "all passed". Add a check there when you fix a bug. It cannot judge how things look, so also do this by hand:
 
 1. `python3 -m http.server 8000` in the repository root, open `http://localhost:8000/` at phone width (390 px).
 2. Start a session, skip the warm-up, log a set, let a rest count down, use Easier and Harder, finish. Confirm "Last session" shows it and no console errors appear.

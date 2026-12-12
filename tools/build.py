@@ -137,6 +137,7 @@ rep("</body>", """<script>
         cur.h.forEach(h => { if(h && !seen.has(h.ts)) d.h.push(h); });
         d.h.sort((p, q) => (p.ts || 0) - (q.ts || 0));
         d.w = Object.assign({}, cur.w || {}, d.w || {});
+        d.y = Object.assign({}, cur.y || {}, d.y || {});
       }
       localStorage.setItem(KEY, JSON.stringify(d));
       msg('Backup restored. Reloading.');

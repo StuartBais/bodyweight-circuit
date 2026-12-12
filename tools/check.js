@@ -162,6 +162,14 @@ async function session(browser, url, w, h){
   await tab('settings'); await p.click('#len-6 + label'); await p.click('#days-3 + label'); await wait(200);
   await p.click('#circ-a + label'); await wait(200);
   // own moves, short warm-up, swap for today, easy week
+  await tab('timer'); await tap('#yoga');
+  ok((await txt('#eyebrow')) === 'Yoga · 1 of 12' && (await txt('#go')) === 'Next pose' && await inView('#go') && await inView('#pause'), 'Yoga starts a 12-pose flow');
+  await p.reload(); await p.clock.runFor(500);
+  ok((await txt('#go')) === 'Resume' && (await txt('#eyebrow')) === 'Yoga · 1 of 12', 'yoga resumes after a reload');
+  await tap('#go');
+  for(let i = 0; i < 12 && (await txt('#go')) !== 'Back to start'; i++){ await p.clock.fastForward(61000); await wait(400); }
+  ok((await txt('#eyebrow')) === 'Yoga done' && Object.values((await store(STORE)).y || {})[0] >= 11 && /yoga on 1 day/.test(await txt('#weeknote')), 'finished yoga is marked in This week');
+  await tap('#go');
   await tab('plan'); await p.click('#moves'); await p.selectOption('#mv-0', 'pike'); await wait(100);
   ok((await store(STORE)).s.custom.a[0] === 'pike' && await p.$('#mv-1') !== null && !(await p.$('#mv-5')), 'Change moves puts another move in a slot');
   await p.click('#movesStd'); await p.click('#moves'); await wait(100);
