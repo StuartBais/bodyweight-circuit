@@ -18,7 +18,7 @@ const font = fs.readFileSync(path.join(ROOT, 'fonts', 'sofia-sans-extra-condense
     const c = LOOK[mode], page = await browser.newPage({ viewport:{ width:w, height:h }, deviceScaleFactor:d });
     await page.setContent(`<style>@font-face{font-family:S;font-weight:800;src:url(data:font/woff2;base64,${font})}
       html,body{margin:0;height:100%;background:${c.bg}}
-      p{margin:0;padding:max(12px,env(safe-area-inset-top)) 16px 0;font:800 1.5rem/1 S,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:${c.ink}}</style><p>Bodyweight circuit</p>`);
+      p{margin:0;padding:max(12px,env(safe-area-inset-top)) 16px 0;font:800 1.5rem/1 S,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:${c.ink}}</style>`);
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path:path.join(OUT, `${w}x${h}@${d}-${mode}.png`) });
     await page.close();

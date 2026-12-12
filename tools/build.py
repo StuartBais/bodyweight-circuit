@@ -128,6 +128,7 @@ rep("</body>", """<script>
     try{
       const d = JSON.parse(await f.text());
       if(!d || typeof d !== 'object' || !d.s || typeof d.s !== 'object' || !Array.isArray(d.h)) throw new Error('not a backup');
+      if(d.s.lv && typeof d.s.lv === 'object' && Object.keys(d.s.lv).some(k => typeof d.s.lv[k] !== 'string')) throw new Error('old backup');
       if(d.h.some(h => h && h.lv && Object.keys(h.lv).some(k => typeof h.lv[k] !== 'string'))) throw new Error('old backup');   /* levels saved by position, from before they had names */
       let cur = null;
       try{ cur = JSON.parse(localStorage.getItem(KEY) || 'null'); }catch(err){}
