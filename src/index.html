@@ -529,7 +529,7 @@ const DEMO = {
     chest: {a:{P:[108,68], S:[109,34], A:[110,128], A2:[104,128], W:[140,24]}, b:{P:[106,68], S:[106,34], W:[140,24]}, props:'M143 8V132', period:5},
     hip: {a:{P:[102,99], S:[102,65], A:[136,128], A2:[60,128]}, b:{P:[108,101], S:[107,67]}, hips:true, period:5},
     fold: {a:{P:[86,122], S:[104,93], A:[146,124], W:[136,108]}, b:{P:[86,122], S:[108,96], W:[141,113]}, period:5},
-    child: {a:{P:[90,100], S:[120,116], A:[84,128], W:[154,127]}, b:{P:[89,101], S:[119,118], W:[154,127]}, period:5}
+    child: {a:{P:[88,103], S:[120,115], H:[134,106], A:[80,128], W:[156,127]}, b:{P:[87,104], S:[119,117], H:[133,108], W:[156,127]}, period:5}
   },
   warm: {
     march: {a:{P:[110,68], S:[110,34], A:[112,128], A2:[108,128], W:[111,70], W2:[111,70]}, period:1.2, fx:(q, tau) => {
@@ -1307,10 +1307,14 @@ $('feel').addEventListener('click', ev => {
   const v = Number(b.dataset.f); if(h.feel === v) delete h.feel; else h.feel = v;
   save(); render(); renderLast();
 });
+const viewY = {};   /* each view keeps its own scroll position */
 function setView(v){
+  const was = document.body.dataset.view;
+  if(was === v){ window.scrollTo(0, 0); return; }   /* tapping the open tab goes to its top */
+  viewY[was] = window.scrollY;
   document.body.dataset.view = v;
   $('tabs').querySelectorAll('button').forEach(b => { if(b.dataset.to === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  window.scrollTo(0, 0);
+  window.scrollTo(0, v === 'timer' ? 0 : viewY[v] || 0);
 }
 $('tabs').addEventListener('click', ev => { const b = ev.target.closest('button'); if(b) setView(b.dataset.to); });
 $('show').addEventListener('click', () => { if(run){ S.big = S.big ? 0 : 1; changed(); render(); } });

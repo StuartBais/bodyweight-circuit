@@ -35,6 +35,8 @@ async function session(browser, url, w, h){
   ok(await p.evaluate(() => document.getElementById('cues').getBoundingClientRect().bottom <= document.getElementById('tabs').getBoundingClientRect().top), 'the tab bar does not cover the start screen buttons');
   await tab('plan');
   ok(await p.isVisible('#list') && !(await p.isVisible('#stage')) && !(await p.isVisible('#opts')), 'Plan tab shows the exercise list on its own');
+  await p.evaluate(() => scrollTo(0, 50)); await tab('timer'); await tab('plan');
+  ok(await p.evaluate(() => scrollY) === 50, 'a tab keeps its scroll position');
   await tab('timer');
   ok(await p.isVisible('#stage') && await p.isVisible('#days') && !(await p.isVisible('#list')), 'Timer tab shows the timer and the week');
   ok(await p.$$eval('#list select', s => s.length) === 6, 'six level pickers');
