@@ -159,7 +159,11 @@ async function session(browser, url, w, h){
   ok((await store(STORE)).s.custom.a[0] === 'pike' && await p.$('#mv-1') !== null && !(await p.$('#mv-5')), 'Change moves puts another move in a slot');
   await p.click('#movesStd'); await p.click('#moves'); await wait(100);
   ok(!(await store(STORE)).s.custom.a && await p.$('#lv-squat') !== null, 'Standard moves brings the list back');
-  await tab('settings'); await p.click('#warm-3 + label'); await wait(100); await tab('timer');
+  await tab('settings'); await p.click('#theme-dark + label'); await wait(100);
+  ok(await p.evaluate(() => getComputedStyle(document.body).backgroundColor) === 'rgb(13, 21, 28)' && (await store(STORE)).s.theme === 'dark', 'Colours can be set to dark');
+  await p.click('#theme-auto + label'); await p.click('#testSound'); await wait(100);
+  ok(/two beeps/.test(await txt('#soundMsg')), 'Test sound says what to expect');
+  await p.click('#warm-3 + label'); await wait(100); await tab('timer');
   ok(/^3 guided minutes/.test(await txt('#detail')), 'Warm-up can be 3 minutes');
   await p.click('#go'); await wait(600);
   ok((await txt('#eyebrow')) === 'Warm-up · 1 of 3', 'the short warm-up has three moves');

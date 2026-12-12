@@ -290,6 +290,15 @@ body:not([data-view="timer"]) [data-v="timer"],body:not([data-view="plan"]) [dat
       <input type="radio" name="cues" id="cues-beeps" value="beeps" checked><label for="cues-beeps">Beeps</label>
       <input type="radio" name="cues" id="cues-off" value="off"><label for="cues-off">Off</label>
     </div></div>
+  <div class="ltools"><button type="button" id="testSound">Test sound</button></div>
+  <p class="tg" id="soundMsg" role="status"></p>
+  <p class="grp">Look</p>
+  <div class="opt" id="themeopt"><span id="l-theme">Colours<small>Auto follows the phone</small></span>
+    <div class="seg" role="radiogroup" aria-labelledby="l-theme">
+      <input type="radio" name="theme" id="theme-auto" value="auto" checked><label for="theme-auto">Auto</label>
+      <input type="radio" name="theme" id="theme-light" value="light"><label for="theme-light">Light</label>
+      <input type="radio" name="theme" id="theme-dark" value="dark"><label for="theme-dark">Dark</label>
+    </div></div>
   <p id="locknote" hidden>Circuit, rounds, rest and hold time unlock when the session ends. To change a level now, use Easier or Harder on the timer.</p>
 </section>
 
@@ -672,6 +681,7 @@ function sanitize(){
   if(![2,3,4].includes(S.rounds)) S.rounds = 3;
   if(![60,75,90].includes(S.rest)) S.rest = 60;
   if(!['voice','beeps','off'].includes(S.cues)) S.cues = 'beeps';
+  if(!['auto','light','dark'].includes(S.theme)) S.theme = 'auto';
 }
 function load(){
   try{
@@ -1153,7 +1163,8 @@ function renderList(){
     sel.value = S.lv[e.id];
     sel.addEventListener('change', () => { S.lv[e.id] = sel.value; changed(); renderList(); if(!editTs) renderLast(); render(); const again = $('lv-' + e.id); if(again) again.focus(); });
     const tg = document.createElement('span'); tg.className = 'tg';
-    tg.textContent = (L.d ? cap(L.d) + ' · ' : '') + target(e, L) + ' · level ' + (lvPos(e, S.lv[e.id]) + 1) + ' of ' + e.levels.length;
+    const lt = lastAt(e);
+    tg.textContent = (L.d ? cap(L.d) + ' · ' : '') + target(e, L) + ' · level ' + (lvPos(e, S.lv[e.id]) + 1) + ' of ' + e.levels.length + (lt ? ' · last time ' + lt : '');
     what.append(lab, sel, tg);
     if(planEdit && !e.timed){   /* pick the move for this slot; one already in the list trades places */
       const pick = document.createElement('select'); pick.id = 'mv-' + x; pick.setAttribute('aria-label', 'Move ' + (x + 1));
@@ -1173,6 +1184,7 @@ function renderList(){
 function syncOpts(){
   $('planT').textContent = 'Circuit ' + S.circ.toUpperCase(); $('l-hold').firstChild.nodeValue = EX.find(e => e.timed).name + ' hold';
   ['circ', 'alt', 'len', 'days', 'rounds', 'rest', 'restUp', 'warm', 'autoCool', 'tempo', 'hold', 'cues'].forEach(k => { const v = k === 'cues' && S.cues === 'voice' && !voiceOK() ? 'beeps' : S[k]; const r = $(k + '-' + v); if(r) r.checked = true; });
+  $('theme-' + S.theme).checked = true; if(S.theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = S.theme;
   const ok = voiceOK(); $('cues-voice').hidden = !ok; $('cues-voice-l').hidden = !ok;
 }
 const mondayOf = ts => { const d = new Date(ts); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)); };
@@ -1463,6 +1475,12 @@ $('go').addEventListener('click', () => {
 });
 $('pause').addEventListener('click', togglePause);
 $('cool').addEventListener('click', () => { if(!run && fin && now() - lastStep >= 400){ const keep = fin; startCool(); run.after = keep; stash(); render(); } });
+$('themeopt').addEventListener('change', ev => { const t = ev.target; if(t && t.name === 'theme'){ S.theme = t.value; changed(); syncOpts(); } });
+$('testSound').addEventListener('click', () => {
+  if(S.cues === 'off'){ $('soundMsg').textContent = 'Cues are off. Pick Beeps or Voice first.'; return; }
+  beep(660, 160); setTimeout(() => beep(988, 300), 350); if(S.cues === 'voice') setTimeout(() => speak('Sound works.'), 800);
+  $('soundMsg').textContent = 'You should hear two beeps' + (S.cues === 'voice' ? ' and a voice' : '') + '. Nothing? Check the silent switch and the volume.';
+});
 $('swapx').addEventListener('click', () => { if(now() - lastStep >= 400) swapToday(); });
 $('moves').addEventListener('click', () => { if(run) return; planEdit = !planEdit; renderList(); });
 $('movesStd').addEventListener('click', () => { if(run) return; delete S.custom[S.circ]; EX = plan(S.circ, S.len); changed(); renderList(); renderLast(); render(); });
