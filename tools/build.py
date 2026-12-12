@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the standalone, offline copy of the timer.
 
-Reads  src/index.html  (the page as it is kept in Claude)
+Reads  src/index.html  (the page without its fonts, home-screen tags, Backup section or service worker)
 Writes index.html, sw.js and manifest.webmanifest in the repository root.
 
 Run from anywhere:  python3 tools/build.py
@@ -36,12 +36,6 @@ font_css = "\n".join(
 )
 
 # ---- head: fonts from this folder, home-screen tags, safe areas ----
-a = s.index('<link rel="preconnect" href="https://fonts.googleapis.com">')
-b = s.index("<style>", a)
-s = s[:a] + s[b:]
-a = s.index('<meta name="claude:search"')
-b = s.index("\n", a) + 1
-s = s[:a] + s[b:]
 rep('<meta name="viewport" content="width=device-width, initial-scale=1">',
     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">')
 rep("<title>Bodyweight circuit timer</title>\n", """<title>Bodyweight circuit timer</title>
@@ -61,15 +55,6 @@ html{background:var(--bg)}
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 </style>
 """)
-
-# ---- the Claude viewer's header tag becomes a plain header ----
-rep("claude-header{display:flex;", ".hdr{display:flex;")
-rep('<claude-header><span class="brand">Bodyweight circuit</span></claude-header>',
-    '<header class="hdr"><span class="brand">Bodyweight circuit</span></header>')
-
-# ---- storage wording: this copy keeps everything on the device ----
-rep("Your levels, sessions and walks are saved in this browser.",
-    "Your levels, sessions and walks are saved on this device only.", count=2)
 
 # ---- backup and restore, service worker ----
 rep("</div>\n</main>", """<style>

@@ -49,7 +49,7 @@ button{cursor:pointer;touch-action:manipulation}
 <body>
 
 <style>
-.hdr{display:flex;align-items:center;gap:12px;max-width:1080px;margin:0 auto;padding:12px 16px 0;--claude-color:var(--ink);--claude-background:var(--bg);--claude-font-family:var(--body)}
+.hdr{display:flex;align-items:center;gap:12px;max-width:1080px;margin:0 auto;padding:12px 16px 0}
 .brand{font:800 1.5rem/1 var(--display);letter-spacing:.04em;text-transform:uppercase;margin-right:auto}
 .wrap{display:grid;gap:28px;max-width:1080px;margin:0 auto;padding:12px 16px 32px}
 @media (min-width:900px){.wrap{grid-template-columns:minmax(380px,460px) 1fr;gap:40px;align-items:start}.stage{position:sticky;top:16px}}
@@ -303,7 +303,7 @@ footer p{margin:0 0 4px}
 
 </div>
 </main>
-<footer><p id="syncnote">Your levels, sessions and walks are saved on this device only.</p><p>Skip jumping moves for now, and stop any exercise that causes sharp pain.</p></footer>
+<footer><p>Your levels, sessions and walks are saved on this device only.</p><p>Skip jumping moves for now, and stop any exercise that causes sharp pain.</p></footer>
 
 <script>
 (() => {
@@ -468,12 +468,11 @@ function stillFigure(dm, cls){
 /* FIG-END */
 
 const KEY = 'bwct.v2', RKEY = 'bwct.run';
-const hot = window.claude && window.claude.hot;
 const $ = id => document.getElementById(id);
 const now = () => Date.now();
-const DEF = {rest:60, hold:40, rounds:3, cues:'beeps', lv:{}, at:0};
+const DEF = {rest:60, hold:40, rounds:3, cues:'beeps', lv:{}};
 EX.forEach(e => { DEF.lv[e.id] = e.def; });
-let S = JSON.parse(JSON.stringify(DEF)), H = [], W = {}, WA = 0;
+let S = JSON.parse(JSON.stringify(DEF)), H = [], W = {};
 let run = null, fin = null, timer = null, armed = 0, armT = null, armAt = 0, lastStep = 0, skipArm = 0, skipT = null;
 
 const byKey = (e, k) => e.levels.find(l => l.k === k);
@@ -486,30 +485,27 @@ function sanitize(){
   if(![60,75,90].includes(S.rest)) S.rest = 60;
   if(![20,30,40,60].includes(S.hold)) S.hold = 40;
   if(!['voice','beeps','off'].includes(S.cues)) S.cues = 'beeps';
-  if(typeof S.at !== 'number') S.at = 0;
 }
 function load(){
   try{
     const d = JSON.parse(localStorage.getItem(KEY) || 'null');
     if(d){
-      if(d.s){ S = Object.assign({}, DEF, d.s); S.lv = Object.assign({}, DEF.lv, d.s.lv || {}); if(typeof d.s.at !== 'number') S.at = 1; }
+      if(d.s){ S = Object.assign({}, DEF, d.s); S.lv = Object.assign({}, DEF.lv, d.s.lv || {}); }
       if(Array.isArray(d.h)) H = d.h.filter(okSession);
       if(d.w && typeof d.w === 'object') W = d.w;
-      WA = typeof d.wa === 'number' ? d.wa : (Object.keys(W).length ? 1 : 0);
     }
   }catch(err){}
   sanitize();
 }
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify({s:S, h:H, w:W, wa:WA})); return true; }catch(err){ return false; } }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify({s:S, h:H, w:W})); return true; }catch(err){ return false; } }
 /* the session in progress, kept under its own key so a reload or an app restart mid-workout can pick it up (paused) */
 function stash(){
-  if(hot) return;
   try{ if(run) localStorage.setItem(RKEY, JSON.stringify({run, at:now()})); else localStorage.removeItem(RKEY); }catch(err){}
 }
 function unstash(){
   try{
     const d = JSON.parse(localStorage.getItem(RKEY) || 'null'), r = d && d.run, t = now();
-    if(r && typeof d.at === 'number' && d.at <= t && t - d.at < 3 * 3600000 && typeof r.t0 === 'number' && typeof r.began === 'number'
+    if(r && typeof d.at === 'number' && d.at <= t + 60000 && t - d.at < 3 * 3600000 && typeof r.t0 === 'number' && typeof r.began === 'number'
       && (r.pa === null || typeof r.pa === 'number') && [r.sp, r.pt, r.rounds, r.extra].every(v => typeof v === 'number')
       && r.reps && typeof r.reps === 'object' && Object.keys(r.reps).every(k => Array.isArray(r.reps[k])) && Array.isArray(r.steps) && r.steps[r.i]
       && r.steps.every(s => s && ['warm', 'work', 'set', 'hold', 'rest'].includes(s.k) && (s.k === 'warm' ? s.w >= 0 && s.w < WARM.length : s.x >= 0 && s.x < EX.length))
@@ -526,80 +522,10 @@ const target = (e, L) => e.timed ? 'Hold ' + S.hold + ' seconds' : L.lo + '–' 
 const mmss = s => { s = Math.max(0, Math.floor(s) || 0); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const dkey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 
-/* ---------- saved history under the viewer's sign-in (falls back to this browser) ---------- */
-let col = null, canPush = false, wq = Promise.resolve(), tS = null, tW = null;
-const NOTES = {
-  local:'Your levels, sessions and walks are saved on this device only.',
-  wait:'Still reaching your saved history. Anything you do now is kept in this browser and synced on a later visit.',
-  synced:'Your levels, sessions and walks are saved under your Claude sign-in, so they show up when you open this page on another device.'
-};
-function setSync(k){ $('syncnote').textContent = NOTES[k] || NOTES.local; }
-function enqueue(fn){
-  wq = wq.then(fn).catch(err => {
-    const c = err && err.code;
-    if(c === 'invalid_argument' || c === 'not_granted' || c === 'revoked' || c === 'quota_exceeded'){ col = null; canPush = false; setSync('local'); }
-  });
-}
-const sessionDoc = h => Object.assign(JSON.parse(JSON.stringify(h)), {kind:'session', partial:!!h.partial});
-function pushSession(h){ const c = col; if(c) enqueue(() => c.doc('s' + h.ts).set(sessionDoc(h))); }
-function pushSettings(){
-  if(!col || !canPush) return;
-  if(tS) clearTimeout(tS);
-  tS = setTimeout(() => { const c = col; if(!c) return; const body = {kind:'settings', at:S.at, rest:S.rest, hold:S.hold, rounds:S.rounds, cues:S.cues, lv:Object.assign({}, S.lv)}; enqueue(() => c.doc('settings').set(body)); }, 900);
-}
-function pushWalks(){
-  if(!col || !canPush) return;
-  if(tW) clearTimeout(tW);
-  tW = setTimeout(() => { const c = col; if(!c) return; const body = {kind:'walks', at:WA, days:Object.assign({}, W)}; enqueue(() => c.doc('walks').set(body)); }, 900);
-}
-function changed(){ S.at = now(); save(); pushSettings(); }
-async function initSync(){
-  let t = null;
-  try{
-    if(!(window.claude && typeof window.claude.use === 'function')) return;
-    const got = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
-    const db = got[0], user = got[1];
-    if(!db || !user) return;
-    const uid = await user.id();
-    if(!uid) return;
-    const c = db.collection('data/users/' + uid);
-    t = setTimeout(() => setSync('wait'), 10000);
-    const snap = await c.get();
-    clearTimeout(t); t = null;
-    const fresh = !(snap.metadata && snap.metadata.fromCache);
-    const remote = {}; let rs = null, rw = null;
-    (snap.docs || []).forEach(d => {
-      const x = d && d.exists ? d.data() : null; if(!x) return;
-      if(x.kind === 'session' && okSession(x)) remote[x.ts] = x;
-      else if(x.kind === 'settings') rs = x;
-      else if(x.kind === 'walks') rw = x;
-    });
-    const have = new Set(H.map(h => h.ts)); let added = false;
-    Object.keys(remote).forEach(k => { if(!have.has(remote[k].ts)){ H.push(JSON.parse(JSON.stringify(remote[k]))); added = true; } });
-    if(added) H.sort((p, q) => p.ts - q.ts);
-    if(rs && (rs.at || 0) > S.at && !run){
-      const n = Object.assign({}, S);
-      ['rest', 'hold', 'rounds'].forEach(k => { if(typeof rs[k] === 'number') n[k] = rs[k]; });
-      if(typeof rs.cues === 'string') n.cues = rs.cues;
-      n.lv = Object.assign({}, S.lv, rs.lv && typeof rs.lv === 'object' ? rs.lv : {});
-      n.at = rs.at; S = n; sanitize();
-    }
-    if(rw && (rw.at || 0) > WA && rw.days && typeof rw.days === 'object'){ W = Object.assign({}, rw.days); WA = rw.at; }
-    col = c; canPush = fresh;
-    save();
-    if(!run){ syncOpts(); renderList(); }
-    renderWeek(); renderLast(); render();
-    if(fresh){
-      H.forEach(h => { if(!remote[h.ts]) pushSession(h); });
-      if(S.at > ((rs && rs.at) || 0)) pushSettings();
-      if(WA > ((rw && rw.at) || 0)) pushWalks();
-    }
-    setSync(fresh ? 'synced' : 'local');
-  }catch(err){ if(t) clearTimeout(t); setSync('local'); }
-}
+function changed(){ save(); }
 
 /* ---------- cues: beeps, voice, vibration, screen ---------- */
-let ac = null, wl = null, wlBusy = false, wlWant = false, wlTry = 0, awakeFail = false, tts = null, ttsDone = false, ttsOff = false, utt = null;
+let ac = null, wl = null, wlBusy = false, wlWant = false, wlTry = 0, awakeFail = false, utt = null;
 function audio(){
   if(S.cues === 'off') return null;
   try{ ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if(ac.state !== 'running' && ac.state !== 'closed'){ const p = ac.resume(); if(p && p.catch) p.catch(() => {}); } }catch(err){ ac = null; }
@@ -616,23 +542,12 @@ function beep(freq, ms){
     o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + ms / 1000 + 0.03);
   }catch(err){}
 }
-const voiceOK = () => (!!tts && !ttsOff) || !ttsDone || ('speechSynthesis' in window);
+const voiceOK = () => 'speechSynthesis' in window;
 function browserVoice(text){
   try{ const ss = window.speechSynthesis; if(!ss) return; ss.cancel(); if(ss.paused) ss.resume(); const u = utt = new SpeechSynthesisUtterance(text); u.lang = 'en'; ss.speak(u); }catch(err){}
 }
-function speak(text){
-  if(S.cues !== 'voice' || !text) return;
-  if(tts && !ttsOff){
-    try{ tts.speak(text, {language:'en'}).catch(err => { if(err && err.code === 'not_granted'){ ttsOff = true; browserVoice(text); syncOpts(); } }); }catch(err){ browserVoice(text); }
-    return;
-  }
-  browserVoice(text);
-}
-function hush(){ try{ if(tts) tts.stop(); }catch(err){} try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(err){} }
-async function initVoice(){
-  try{ if(window.claude && typeof window.claude.use === 'function') tts = await window.claude.use('tts'); }catch(err){ tts = null; }
-  ttsDone = true; syncOpts(); render();
-}
+function speak(text){ if(S.cues === 'voice' && text) browserVoice(text); }
+function hush(){ try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(err){} }
 function buzz(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(err){} }
 async function wake(on){
   wlWant = on;
@@ -783,7 +698,7 @@ function finish(complete){
   let any = false;
   EX.forEach(e => { entry.reps[e.id] = Array.from(run.reps[e.id] || [], v => v == null ? 0 : v); if(entry.reps[e.id].some(v => v > 0)) any = true; });
   let kept = true;
-  if(any){ H.push(entry); kept = save(); pushSession(entry); }
+  if(any){ H.push(entry); kept = save(); }
   fin = {dur, partial:!complete, saved:any && kept, failed:any && !kept};
   run = null; armed = 0; lastStep = now(); stash();
   loop(false); wake(false); lock(false);
@@ -999,7 +914,7 @@ function renderWeek(){
     const sq = document.createElement('i'); sq.className = 'sq' + (sDone ? ' on' : ' off');
     const ci = document.createElement('i'); ci.className = 'ci' + (wDone ? ' on' : ' off');
     mk.append(sq, ci); b.append(dn, dd, mk);
-    b.addEventListener('click', () => { if(W[k]) delete W[k]; else W[k] = 1; WA = now(); save(); pushWalks(); renderWeek(); const again = $('day-' + i); if(again) again.focus(); });
+    b.addEventListener('click', () => { if(W[k]) delete W[k]; else W[k] = 1; save(); renderWeek(); const again = $('day-' + i); if(again) again.focus(); });
     box.appendChild(b);
   }
   const yest = doneDays.has(dkey(new Date(t.getFullYear(), t.getMonth(), t.getDate() - 1)));
@@ -1153,11 +1068,11 @@ window.addEventListener('pagehide', stash);
 $('stage').addEventListener('click', () => { if(run) audio(); }, true);   /* any tap on the timer brings sound back after a lock or a call */
 
 /* ---------- start-up ---------- */
-function boot(data){
+function boot(){
   load(); renderList(); syncOpts(); renderWeek(); renderLast();
-  const r = data && data.run;
-  if(r && Array.isArray(r.steps) && r.steps[r.i]){
-    const d = now() - (data.at || now());
+  const data = unstash(), r = data && data.run;
+  if(r){
+    const d = Math.max(0, now() - data.at);   /* a clock set back a little must not lose the session */
     try{   /* time away counts as a pause, so the start time and the day it is filed under stay true */
       run = r; run.t0 += d; run.pt += d; run.alt = run.alt || {}; run.lr = run.lr || {}; run.skip = run.skip || {}; run.lv0 = run.lv0 || {}; if(run.n2 === undefined) run.n2 = null;
       if(run.pa !== null) run.pa += d; else run.pa = now();
@@ -1165,10 +1080,8 @@ function boot(data){
     }catch(err){ run = null; loop(false); lock(false); try{ localStorage.removeItem(RKEY); }catch(e2){} }
   }
   render();
-  initVoice(); initSync();
 }
-try{ if(hot && hot.snapshot) hot.snapshot(() => ({run, at: now()})); }catch(err){}
-if(hot && hot.ready) hot.ready(boot); else boot((hot && hot.data) || (hot ? null : unstash()) || {});
+boot();
 })();
 </script>
 <script>
