@@ -97,11 +97,12 @@ rep("</body>", """<script>
     if(!raw){ msg('Nothing to back up yet. Change a level or finish a session first.'); return; }
     const d = new Date(), name = 'bodyweight-circuit-backup-' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '.json';
     const file = new File([raw], name, {type:'application/json'});
+    let tried = false;
     try{
-      if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:'Bodyweight circuit backup'}); msg('Share sheet closed. Check the backup file is where you sent it.'); return; }
+      if(navigator.canShare && navigator.canShare({files:[file]})){ tried = true; await navigator.share({files:[file], title:'Bodyweight circuit backup'}); msg('Share sheet closed. Check the backup file is where you sent it.'); return; }
     }catch(err){ if(err && err.name === 'AbortError'){ msg('Backup cancelled.'); return; } }
     /* a download link does nothing inside an iPhone home-screen app, so do not pretend it worked there */
-    if(navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)){ msg('Could not open the share sheet. Tap Save a backup again.'); return; }
+    if(navigator.standalone){ msg(tried ? 'Could not open the share sheet. Tap Save a backup again.' : 'This iPhone cannot share files from the home-screen app, so no backup was saved.'); return; }
     try{
       const a = document.createElement('a'), url = URL.createObjectURL(file);
       a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();

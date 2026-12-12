@@ -53,7 +53,7 @@ Everything lives in one IIFE at the bottom of `src/index.html`.
 - The session in progress is copied to `localStorage` under `bwct.run` by `stash()` (on every step change, rep tap, pause, and when the app is hidden) and read back by `unstash()` at start-up, so a reload or an iOS restart mid-workout resumes paused. It expires after 3 hours and is removed when the session ends.
 - Pausing survives Back, Next and step changes; the big button reads Resume while paused. Step-changing buttons ignore a tap within 400 ms of the last step change (`lastStep`), so a bounced double tap cannot act on the next screen. End needs a second tap at least half a second after the first.
 - `render()` redraws the timer panel from state. `renderList()`, `renderWeek()`, `renderLast()` draw the sections below it.
-- `advise()` holds the progression rule: reach the top of the rep range in every round, then move up one level. Under the bottom of the range in every round, it offers one level down. The plank goes 20, 30, 40 seconds, then up a level at 20; at the top level it goes to 60 seconds, then a fourth round. After a session ended early, the advice comes from the last full session at the same level.
+- `advise()` holds the progression rule: reach the top of the rep range in every round, then move up one level. Under the bottom of the range in every round, it offers one level down. The plank goes 20, 30, 40 seconds, then up a level at 20; at the top level it goes to 60 seconds, then one more round. After a session ended early, the advice comes from the last full session at the same level.
 
 ## Saved data: do not break it
 
@@ -65,7 +65,7 @@ Stored in `localStorage` under the key `bwct.v1` as `{ s, h, w, wa }`.
 - Keep the key name. If the shape must change, convert old data on load.
 - History is saved whole. Do not cap it.
 - `bwct.run` is a separate key for the session in progress. It is not part of the backup and can be dropped safely; `bwct.v1` cannot.
-- A session's `ts` is when it started, so one that runs past midnight is filed under the day it began.
+- A session's `ts` is when it started (time with the app closed is counted as a pause), so one that runs past midnight is filed under the day it began.
 - The Backup section (added by `build.py`) exports and restores this same JSON.
 
 ## iPhone behaviour to keep in mind

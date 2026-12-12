@@ -492,8 +492,10 @@ function unstash(){
   try{
     const d = JSON.parse(localStorage.getItem(RKEY) || 'null'), r = d && d.run, t = now();
     if(r && typeof d.at === 'number' && d.at <= t && t - d.at < 3 * 3600000 && typeof r.t0 === 'number' && typeof r.began === 'number'
-      && r.reps && typeof r.reps === 'object' && Array.isArray(r.steps) && r.steps[r.i]
-      && r.steps.every(s => s && (s.k === 'warm' ? s.w >= 0 && s.w < WARM.length : s.x >= 0 && s.x < EX.length))) return d;
+      && (r.pa === null || typeof r.pa === 'number') && [r.sp, r.pt, r.rounds, r.extra].every(v => typeof v === 'number')
+      && r.reps && typeof r.reps === 'object' && Object.keys(r.reps).every(k => Array.isArray(r.reps[k])) && Array.isArray(r.steps) && r.steps[r.i]
+      && r.steps.every(s => s && ['warm', 'work', 'set', 'hold', 'rest'].includes(s.k) && (s.k === 'warm' ? s.w >= 0 && s.w < WARM.length : s.x >= 0 && s.x < EX.length))
+      && r.steps[r.steps.length - 1].k !== 'rest') return d;
     localStorage.removeItem(RKEY);
   }catch(err){}
   return null;
@@ -645,9 +647,9 @@ function buildSteps(){
   });
   return st;
 }
-function estimate(){
+function estimate(n){
   const per = (EX.length - 1) * 45 + 5 + S.hold + EX.length * S.rest;
-  return Math.round((WARM.length * 60 + per * S.rounds - S.rest) / 60);
+  return Math.round((WARM.length * 60 + per * (n || S.rounds) - S.rest) / 60);
 }
 const stepMs = () => (run.pa !== null ? run.pa : now()) - run.t0 - run.sp;
 const totalMs = () => (run.pa !== null ? run.pa : now()) - run.began - run.pt;
@@ -681,7 +683,7 @@ function start(){
   const t = now();
   run = {steps:buildSteps(), rounds:S.rounds, i:0, t0:t, sp:0, pt:0, pa:null, extra:0, began:t, reps:{}, alt:{}, n:0, lb:'', hf:0};
   fin = null;
-  enter(); loop(true); wake(true); lock(true); render();
+  enter(); loop(true); wake(true); lock(true); render(); renderLast();
 }
 function next(log){
   const s = run.steps[run.i];
@@ -885,7 +887,7 @@ function render(){
   $('back').hidden = !(run && run.i > 0);
   $('plus').hidden = !(s && s.k === 'rest');
   $('nextw').hidden = !(s && s.k === 'warm');
-  $('end').hidden = !run; $('end').textContent = armed ? 'End now?' : 'End'; $('end').classList.toggle('armed', !!armed);
+  $('end').hidden = !run; $('end').textContent = armed ? 'End?' : 'End'; $('end').classList.toggle('armed', !!armed);
   $('end').setAttribute('aria-label', armed ? 'Tap again to end the session' : 'End session');
   $('cues').hidden = !!run; $('cues').textContent = 'Cues: ' + (S.cues === 'voice' && !voiceOK() ? 'beeps' : S.cues);
   EX.forEach(e => { const li = $('row-' + e.id); if(li) li.classList.toggle('cur', e.id === curId); });
@@ -948,10 +950,11 @@ function advise(e, h){
       if(h.hold < 40) return {t:'Held ' + h.hold + ' seconds in every round. Add 10 seconds.', label:'Set plank hold to ' + (h.hold + 10) + ' seconds', act: cur ? () => { S.hold = h.hold + 10; } : null};
       if(nx) return {t:'Held ' + h.hold + ' seconds in every round. Move up a level.', label:'Switch to ' + full(nx) + ' at 20 seconds', act: same ? () => { S.lv[e.id] = ni; S.hold = 20; } : null};
       if(h.hold < 60) return {t:'Top level held for ' + h.hold + ' seconds. Go to 60.', label:'Set plank hold to 60 seconds', act: cur ? () => { S.hold = 60; } : null};
-      if(h.rounds < 4) return {t:'Top level held for 60 seconds. Add a fourth round.', label:'Set rounds to 4 (about ' + Math.round(estimate() / S.rounds) + ' minutes longer)', act: same && S.rounds === h.rounds ? () => { S.rounds = 4; } : null};
+      if(h.rounds < 4) return {t:'Top level held for 60 seconds. Add a round.', label:'Set rounds to ' + (h.rounds + 1) + ' (about ' + (estimate(h.rounds + 1) - estimate(h.rounds)) + ' minutes longer)', act: same && S.rounds === h.rounds ? () => { S.rounds = h.rounds + 1; } : null};
       return {t:'Top level, 60 seconds, 4 rounds. Nothing harder here.'};
     }
-    if(whole && h.hold > 20 && a.every(v => v < 0.6 * h.hold)){
+    const held = a.filter(v => v > 0);
+    if(whole && h.hold > 20 && held.length && held.every(v => v < 0.6 * h.hold)){
       const to = h.hold === 60 ? 40 : h.hold - 10;
       return {t:'Well short of ' + h.hold + ' seconds in every round. Shorten the hold and build back up.', label:'Set plank hold to ' + to + ' seconds', act: cur ? () => { S.hold = to; } : null};
     }
@@ -959,7 +962,7 @@ function advise(e, h){
   }
   if(whole && a.every(v => v >= L.hi)){
     if(nx) return {t:'Reached ' + L.hi + ' in every round. Move up a level.', label:'Switch to ' + full(nx), act: same ? () => { S.lv[e.id] = ni; } : null};
-    return {t:'Top level. Lower for 3 seconds and pause 1 second at the bottom.' + (h.rounds < 4 ? ' When that reaches ' + L.hi + ' too, add a fourth round.' : '')};
+    return {t:'Top level. Lower for 3 seconds and pause 1 second at the bottom.' + (h.rounds < 4 ? ' When that reaches ' + L.hi + ' too, add a round.' : '')};
   }
   const done = a.filter(v => v > 0);
   if(whole && done.length && done.every(v => v < L.lo) && pi >= 0)
@@ -977,7 +980,7 @@ function renderLast(){
   EX.forEach(e => {
     const L = e.levels[h.lv[e.id]] || lvl(e), a = h.reps[e.id] || [];
     let src = h;   /* a session ended early cannot say much: take the advice from the last full one at the same level */
-    if(h.partial) for(let i = H.length - 2; i >= 0; i--){ const x = H[i]; if(!x.partial && x.lv[e.id] === h.lv[e.id] && (x.reps[e.id] || []).length >= x.rounds){ src = x; break; } }
+    if(h.partial) for(let i = H.length - 2; i >= 0; i--){ const x = H[i]; if(!x.partial && x.lv[e.id] === h.lv[e.id] && (!e.timed || x.hold === h.hold) && (x.reps[e.id] || []).length >= x.rounds){ src = x; break; } }
     const ad = advise(e, src);
     const row = document.createElement('div'); row.className = 'lrow';
     const b = document.createElement('b'); b.textContent = full(L);
@@ -987,7 +990,7 @@ function renderLast(){
     row.append(b, rp, t);
     if(ad.act && !run){
       const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'up-' + e.id; btn.textContent = ad.label;
-      btn.addEventListener('click', () => { ad.act(); changed(); syncOpts(); renderList(); renderLast(); render(); });
+      btn.addEventListener('click', () => { if(run) return; ad.act(); changed(); syncOpts(); renderList(); renderLast(); render(); });
       row.appendChild(btn);
     }
     box.appendChild(row);
@@ -1003,8 +1006,8 @@ function setCues(v){
 $('go').addEventListener('click', () => {
   audio();
   if(now() - lastStep < 400) return;   /* a bounced second tap must not act on the next screen */
-  if(!run){ if(fin){ fin = null; render(); } else start(); return; }
-  if(run.pa !== null){ togglePause(); return; }
+  if(!run){ if(fin){ fin = null; lastStep = now(); render(); } else start(); return; }
+  if(run.pa !== null){ togglePause(); lastStep = now(); return; }
   const k = run.steps[run.i].k;
   if(k === 'warm') skipWarm(); else next(k === 'work');
 });
@@ -1039,9 +1042,11 @@ function boot(data){
   const r = data && data.run;
   if(r && Array.isArray(r.steps) && r.steps[r.i]){
     const d = now() - (data.at || now());
-    run = r; run.t0 += d; run.began += d; run.alt = run.alt || {};
-    if(run.pa !== null) run.pa += d; else run.pa = now();
-    loop(true); lock(true);
+    try{   /* time away counts as a pause, so the start time and the day it is filed under stay true */
+      run = r; run.t0 += d; run.pt += d; run.alt = run.alt || {};
+      if(run.pa !== null) run.pa += d; else run.pa = now();
+      loop(true); lock(true); renderLast(); render();
+    }catch(err){ run = null; loop(false); lock(false); try{ localStorage.removeItem(RKEY); }catch(e2){} }
   }
   render();
   initVoice(); initSync();
@@ -1060,11 +1065,12 @@ if(hot && hot.ready) hot.ready(boot); else boot((hot && hot.data) || (hot ? null
     if(!raw){ msg('Nothing to back up yet. Change a level or finish a session first.'); return; }
     const d = new Date(), name = 'bodyweight-circuit-backup-' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '.json';
     const file = new File([raw], name, {type:'application/json'});
+    let tried = false;
     try{
-      if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:'Bodyweight circuit backup'}); msg('Share sheet closed. Check the backup file is where you sent it.'); return; }
+      if(navigator.canShare && navigator.canShare({files:[file]})){ tried = true; await navigator.share({files:[file], title:'Bodyweight circuit backup'}); msg('Share sheet closed. Check the backup file is where you sent it.'); return; }
     }catch(err){ if(err && err.name === 'AbortError'){ msg('Backup cancelled.'); return; } }
     /* a download link does nothing inside an iPhone home-screen app, so do not pretend it worked there */
-    if(navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)){ msg('Could not open the share sheet. Tap Save a backup again.'); return; }
+    if(navigator.standalone){ msg(tried ? 'Could not open the share sheet. Tap Save a backup again.' : 'This iPhone cannot share files from the home-screen app, so no backup was saved.'); return; }
     try{
       const a = document.createElement('a'), url = URL.createObjectURL(file);
       a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
