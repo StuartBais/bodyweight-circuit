@@ -68,13 +68,23 @@ button{cursor:pointer;touch-action:manipulation}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body data-view="timer">
 
 <style>
 .hdr{display:flex;align-items:center;gap:12px;max-width:1080px;margin:0 auto;padding:12px 16px 0}
 .brand{font:800 1.5rem/1 var(--display);letter-spacing:.04em;text-transform:uppercase;margin-right:auto}
-.wrap{display:grid;gap:28px;max-width:1080px;margin:0 auto;padding:12px 16px 32px}
-@media (min-width:900px){.wrap{grid-template-columns:minmax(380px,460px) 1fr;gap:40px;align-items:start}.stage{position:sticky;top:16px}}
+.wrap{display:grid;gap:28px;max-width:1080px;margin:0 auto;padding:12px 16px 96px}
+body:not([data-view="timer"]) [data-v="timer"],body:not([data-view="plan"]) [data-v="plan"],body:not([data-view="log"]) [data-v="log"],body:not([data-view="progress"]) [data-v="progress"],body:not([data-view="settings"]) [data-v="settings"]{display:none}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;background:var(--surface);border-top:1.5px solid var(--line);padding:0 8px env(safe-area-inset-bottom)}
+.tabs button{flex:1 1 auto;min-width:0;max-width:200px;min-height:56px;padding:0 4px;border:0;border-top:3px solid transparent;margin-top:-1.5px;background:transparent;color:var(--muted);font:800 1.1875rem/1 var(--display);letter-spacing:.03em;text-transform:uppercase;position:relative}
+.tabs button[aria-current="page"]{color:var(--ink);border-top-color:var(--ink)}
+.tabs button.live::after{content:"";position:absolute;top:9px;right:2px;width:8px;height:8px;border-radius:50%;background:var(--work)}
+@media (max-width:899px){   /* during a session the timer has the whole screen: the tabs sit under it */
+  body.running[data-view="timer"] .tabs{position:static;background:transparent;border-top:0;margin-top:4px}
+  body.running[data-view="timer"] .wrap{padding-bottom:8px}
+  body.running #week{display:none}
+}
+@media (min-width:900px){.wrap{grid-template-columns:minmax(380px,460px) 1fr;gap:40px;align-items:start}.stage{position:sticky;top:16px}#stage{display:flex!important}}
 </style>
 <header class="hdr"><span class="brand">Bodyweight circuit</span></header>
 
@@ -117,7 +127,9 @@ button{cursor:pointer;touch-action:manipulation}
 .reps span{font-size:.875rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-right:auto}
 .reps .sp{width:auto;height:44px;min-width:52px;padding:0 8px;border-width:1.5px;border-radius:10px;font:700 .8125rem/1 var(--body);border-color:color-mix(in srgb,var(--sfg) 80%,transparent)}
 .reps .sp[hidden]{display:none}
-.lvl #skipx.armed{background:var(--sfg);color:var(--sbg)}
+.lvl #skipx.armed,#feel button.on{background:var(--sfg);color:var(--sbg)}
+#feel{flex-wrap:wrap;gap:6px 8px}
+#feel span{flex:1 0 100%;font-size:.8125rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
 .rail{display:flex;gap:9px;margin:2px 0}
 .rail div{flex:1;display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
 .rail i{height:12px;border-radius:2px;background:color-mix(in srgb,var(--sfg) 22%,transparent)}
@@ -133,10 +145,11 @@ button{cursor:pointer;touch-action:manipulation}
 .awake{margin:0;font-size:.8125rem}
 .awake[hidden]{display:none}
 .minor #end.armed{background:var(--sfg);color:var(--sbg)}
+.stage.fin .digits{font-size:clamp(4rem,21vw,6.25rem)}
 .stage.paused .show,.stage.paused .cue,.stage.paused .reps{opacity:.45}
 @media (max-height:720px){.stage{padding-top:18px;gap:8px}.stage h1{font-size:2.3rem}.show.solo .fig svg{height:96px}.cue{min-height:0}.reps button{width:48px;height:48px}.reps output{font-size:2.6rem}.stage:has(#reps2:not([hidden])) .cue{display:none}.stage:has(#reps2:not([hidden])) h1{font-size:2rem}}
 </style>
-<section class="stage" id="stage" aria-label="Timer">
+<section class="stage" id="stage" data-v="timer" aria-label="Timer">
   <div class="bar"><i id="bar"></i></div>
   <div class="top"><p id="eyebrow">Up first</p><p class="clock" id="clock">About 35 min</p></div>
   <h1 id="title">Warm-up</h1>
@@ -151,6 +164,7 @@ button{cursor:pointer;touch-action:manipulation}
     </div>
   </div>
   <p class="cue" id="cue">Five one-minute moves: march, arm circles, hip hinge, step-back lunge and easy push-ups.</p>
+  <div class="lvl" id="feel" hidden><span>How did it feel?</span><button type="button" data-f="1">Easy</button><button type="button" data-f="2">About right</button><button type="button" data-f="3">Hard</button></div>
   <div class="reps" id="reps" hidden>
     <button type="button" id="repMinus" aria-label="One rep fewer">&minus;</button>
     <output id="repN" aria-live="polite">10</output>
@@ -176,6 +190,7 @@ button{cursor:pointer;touch-action:manipulation}
     <button type="button" id="plus" hidden>+15 s</button>
     <button type="button" id="nextw" hidden aria-label="Next warm-up move">Next</button>
     <button type="button" id="end" hidden aria-label="End session">End</button>
+    <button type="button" id="cool" hidden>Cool-down · 3 min</button>
     <button type="button" id="cues">Cues: beeps</button>
   </div>
   <p class="awake" id="awake" hidden>Could not keep the screen awake. Set Auto-Lock to Never while you train, or the cues stop when the phone sleeps.</p>
@@ -211,12 +226,21 @@ button{cursor:pointer;touch-action:manipulation}
 .seg input:focus-visible+label{outline:3px solid var(--work);outline-offset:-4px}
 #opts:disabled .seg{opacity:.5}
 #opts:disabled .seg label{cursor:default}
-#cueopt{margin-top:10px}
+#cueopt{margin-top:6px}
 #locknote{margin:10px 0 0;font-size:.8125rem;color:var(--muted)}
+.how{margin:0 0 8px;font-size:.875rem;color:var(--muted)}
+.how summary{min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--ink);cursor:pointer}
+.how p{margin:0 0 8px}
+.grp{margin:18px 0 2px;font:800 1.25rem/1 var(--display);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 </style>
-<section class="blk" id="plan">
+<section class="blk" id="plan" data-v="plan">
   <h2 id="planT">Circuit A</h2>
-  <p class="sub">These exercises, in this order, every round. Pick the level where the last two reps of a set are hard but clean. Stop each set one or two reps short of your limit; going past the top number is fine. On one-leg and one-side moves, start with your weaker side; tap L / R on the timer to log each side when they differ. Each picture shows the bottom of the move, with the start position faded behind it.</p>
+  <p class="sub">These exercises, in this order, every round. Pick the level where the last two reps of a set are hard but clean.</p>
+  <details class="how"><summary>How to choose and log</summary>
+    <p>Stop each set one or two reps short of your limit; going past the top number is fine.</p>
+    <p>On one-leg and one-side moves, start with your weaker side. Tap L / R on the timer to log each side when they differ.</p>
+    <p>Each picture shows the bottom of the move, with the start position faded behind it.</p>
+  </details>
   <ol id="list">
     <li><span class="num">01</span><span></span><div class="what"><b>Split squat</b><span class="tg">8–12 reps each leg</span></div></li>
     <li><span class="num">02</span><span></span><div class="what"><b>Decline push-up, feet on a chair</b><span class="tg">8–15 reps</span></div></li>
@@ -225,8 +249,13 @@ button{cursor:pointer;touch-action:manipulation}
     <li><span class="num">05</span><span></span><div class="what"><b>Doorway row, holding a door frame</b><span class="tg">8–15 reps</span></div></li>
     <li><span class="num">06</span><span></span><div class="what"><b>Forearm plank</b><span class="tg">Hold 40 seconds</span></div></li>
   </ol>
+</section>
+
+<section class="blk" id="settings" data-v="settings">
+  <h2>Settings</h2>
   <fieldset id="opts">
     <legend class="sr">Session settings</legend>
+    <p class="grp">Circuit</p>
     <div class="opt"><span id="l-circ">Circuit<small>A and B train different moves</small></span>
       <div class="seg" role="radiogroup" aria-labelledby="l-circ">
         <input type="radio" name="circ" id="circ-a" value="a" checked><label for="circ-a">A</label>
@@ -237,18 +266,12 @@ button{cursor:pointer;touch-action:manipulation}
         <input type="radio" name="alt" id="alt-1" value="1" checked><label for="alt-1">Yes</label>
         <input type="radio" name="alt" id="alt-0" value="0"><label for="alt-0">No</label>
       </div></div>
+    <p class="grp">Session</p>
     <div class="opt"><span id="l-len">Exercises per round<small>8 and 10 add moves from the other circuit</small></span>
       <div class="seg" role="radiogroup" aria-labelledby="l-len">
         <input type="radio" name="len" id="len-6" value="6" checked><label for="len-6">6</label>
         <input type="radio" name="len" id="len-8" value="8"><label for="len-8">8</label>
         <input type="radio" name="len" id="len-10" value="10"><label for="len-10">10</label>
-      </div></div>
-    <div class="opt"><span id="l-days">Strength days a week</span>
-      <div class="seg" role="radiogroup" aria-labelledby="l-days">
-        <input type="radio" name="days" id="days-3" value="3" checked><label for="days-3">3</label>
-        <input type="radio" name="days" id="days-4" value="4"><label for="days-4">4</label>
-        <input type="radio" name="days" id="days-5" value="5"><label for="days-5">5</label>
-        <input type="radio" name="days" id="days-6" value="6"><label for="days-6">6</label>
       </div></div>
     <div class="opt"><span id="l-rounds">Rounds</span>
       <div class="seg" role="radiogroup" aria-labelledby="l-rounds">
@@ -269,7 +292,16 @@ button{cursor:pointer;touch-action:manipulation}
         <input type="radio" name="hold" id="hold-40" value="40" checked><label for="hold-40">40</label>
         <input type="radio" name="hold" id="hold-60" value="60"><label for="hold-60">60</label>
       </div></div>
+    <p class="grp">Week</p>
+    <div class="opt"><span id="l-days">Strength days a week</span>
+      <div class="seg" role="radiogroup" aria-labelledby="l-days">
+        <input type="radio" name="days" id="days-3" value="3" checked><label for="days-3">3</label>
+        <input type="radio" name="days" id="days-4" value="4"><label for="days-4">4</label>
+        <input type="radio" name="days" id="days-5" value="5"><label for="days-5">5</label>
+        <input type="radio" name="days" id="days-6" value="6"><label for="days-6">6</label>
+      </div></div>
   </fieldset>
+  <p class="grp">Sound</p>
   <div class="opt" id="cueopt"><span id="l-cues">Cues<small>Voice reads out each move and rest</small></span>
     <div class="seg" role="radiogroup" aria-labelledby="l-cues">
       <input type="radio" name="cues" id="cues-voice" value="voice"><label for="cues-voice" id="cues-voice-l">Voice</label>
@@ -296,7 +328,7 @@ button{cursor:pointer;touch-action:manipulation}
 .key span{display:inline-flex;align-items:center;gap:6px}
 #weeknote{margin:8px 0 0;font-size:.875rem}
 </style>
-<section class="blk" id="week">
+<section class="blk" id="week" data-v="timer">
   <h2>This week</h2>
   <p class="sub" id="weeksub">Three strength sessions and three brisk walks a week, on any days. Leave a day between strength sessions.</p>
   <div id="days"></div>
@@ -306,7 +338,7 @@ button{cursor:pointer;touch-action:manipulation}
 
 <style>
 #lastBody{display:grid;gap:0}
-.lhead{margin:0 0 6px;font-weight:700;font-variant-numeric:tabular-nums}
+.lhead{margin:0 0 6px;font-weight:700}
 .lrow{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .lrow b{min-width:0}
 .lrow .rp{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -319,12 +351,26 @@ button{cursor:pointer;touch-action:manipulation}
 .eds{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
 .edin{width:3.4rem;min-height:44px;padding:4px;text-align:center;border:1.5px solid var(--ink);border-radius:10px;background:var(--surface);font-weight:700;font-variant-numeric:tabular-nums}
 #lcount{margin:10px 0 0;font-size:.875rem;color:var(--muted)}
-footer{max-width:1080px;margin:0 auto;padding:0 16px 32px;color:var(--muted);font-size:.8125rem}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0 16px}
+.stats div{padding:10px 4px 8px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);text-align:center}
+.stats b{display:block;font:800 2rem/1 var(--display);font-variant-numeric:tabular-nums}
+.stats span{display:block;margin-top:2px;font-size:.6875rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);line-height:1.2}
+.h3{margin:26px 0 2px;font:800 1.375rem/1 var(--display);letter-spacing:.04em;text-transform:uppercase}
+.hrow{display:grid;grid-template-columns:1fr auto;gap:0 12px;width:100%;min-height:52px;padding:8px 0;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:left}
+.hrow b{font-weight:700}
+.hrow span{color:var(--muted);font-size:.875rem}
+.hrow .r{text-align:right}
+.hrow.sel b::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:var(--work)}
+.more{margin-top:10px;min-height:44px;padding:8px 14px;border-radius:10px;border:1.5px solid var(--ink);background:transparent;font-weight:700;font-size:.875rem}
+.best{color:var(--work);font-weight:700}
+footer{max-width:1080px;margin:-84px auto 0;padding:0 16px 96px;color:var(--muted);font-size:.8125rem}
 footer p{margin:0 0 4px}
 </style>
-<section class="blk" id="last">
-  <h2>Last session</h2>
+<section class="blk" id="last" data-v="log">
+  <h2 id="lastT">Last session</h2>
+  <div class="stats" id="stats"></div>
   <div id="lastBody"><p class="empty">No session logged yet. Finish one and your reps show here, with what to change next time.</p></div>
+  <div id="histBox" hidden><h3 class="h3">All sessions</h3><div id="histBody"></div></div>
 </section>
 
 <style>
@@ -334,7 +380,7 @@ footer p{margin:0 0 4px}
 .prow .pt{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
 .prow .ps{font-size:.875rem;color:var(--muted)}
 </style>
-<section class="blk" id="prog">
+<section class="blk" id="prog" data-v="progress">
   <h2>Progress</h2>
   <p class="sub">Average reps per round in your last 12 sessions. Dark bars are at the level you are on now, the dashed line is its top target.</p>
   <div id="progBody"><p class="empty">Finish a session and each exercise gets a small chart here.</p></div>
@@ -347,7 +393,7 @@ footer p{margin:0 0 4px}
 #bklast{margin:0 0 10px;font-size:.875rem;font-weight:700}
 #bkmsg{margin:8px 0 0;font-size:.875rem;color:var(--muted);min-height:1.4em}
 </style>
-<section class="blk" id="backup">
+<section class="blk" id="backup" data-v="settings">
   <h2>Backup</h2>
   <p class="sub">Everything is stored on this device. Save a backup file now and then, and restore it here if you reinstall the app or change phones. The spreadsheet export is for reading your history elsewhere; it cannot be restored.</p>
   <div class="bkrow"><button type="button" id="bksave">Save a backup</button><input class="sr" type="file" id="bkfile" accept="application/json,.json"><label for="bkfile">Restore from a backup</label><button type="button" id="bkcsv">Export as a spreadsheet</button></div>
@@ -357,7 +403,8 @@ footer p{margin:0 0 4px}
 
 </div>
 </main>
-<footer><p>Your levels, sessions and walks are saved on this device only.</p><p>Skip jumping moves for now, and stop any exercise that causes sharp pain.</p></footer>
+<nav class="tabs" id="tabs" aria-label="Sections"><button type="button" id="tab-timer" data-to="timer" aria-current="page">Timer</button><button type="button" id="tab-plan" data-to="plan">Plan</button><button type="button" id="tab-log" data-to="log">Log</button><button type="button" id="tab-progress" data-to="progress">Progress</button><button type="button" id="tab-settings" data-to="settings">Settings</button></nav>
+<footer data-v="settings"><p>Your levels, sessions and walks are saved on this device only.</p><p>Skip jumping moves for now, and stop any exercise that causes sharp pain.</p></footer>
 
 <script>
 (() => {
@@ -443,6 +490,12 @@ const WARM = [
   {n:'Step-back lunge', demo:'step', cue:'Small steps back, alternating legs. Stay shallow.'},
   {n:'Easy incline push-up', demo:'incline', cue:'Hands on a counter. Slow, easy reps. Stop well before it gets hard.'}
 ];
+const COOL = [   /* four 45-second stretches, offered after a finished session */
+  {n:'Chest stretch', demo:'chest', cue:'Forearm on a door frame, elbow at shoulder height. Turn your body away. Switch arms at the beep.', half:'Switch arms.'},
+  {n:'Hip flexor stretch', demo:'hip', cue:'Kneel on one knee, other foot in front. Push your hips forward. Switch legs at the beep.', half:'Switch legs.'},
+  {n:'Hamstring stretch', demo:'fold', cue:'Sit with legs straight. Reach toward your toes with a long back. Breathe out slowly.'},
+  {n:'Child’s pose', demo:'child', cue:'Kneel, sit back on your heels and reach your arms forward. Let your back relax.'}
+];
 
 /* FIG-START: side-view stick figures. Key points per pose, elbows and knees solved so limb lengths stay fixed. */
 let figDir = 1;
@@ -527,6 +580,12 @@ const DEMO = {
     forearm: {a:{S:[140,110], P:[106.6,116.5], A:[47.7,128], W:[158,128]}, b:{S:[140,108.5], P:[106.6,115.2]}, period:3.4},
     taps: {a:{S:[140,92], P:[108.6,105], A:[53.2,128], W:[140,128], W2:[140,128]}, b:{W2:[146,99]}, period:1.8},
     long: {a:{S:[141.5,112.2], P:[108,117.9], A:[48.8,128], W:[168,128]}, b:{S:[141.5,110.8], P:[108,116.7]}, period:3.4}
+  },
+  cool: {
+    chest: {a:{P:[108,68], S:[109,34], A:[110,128], A2:[104,128], W:[140,24]}, b:{P:[106,68], S:[106,34], W:[140,24]}, props:'M143 8V132', period:5},
+    hip: {a:{P:[102,99], S:[102,65], A:[136,128], A2:[60,128]}, b:{P:[108,101], S:[107,67]}, hips:true, period:5},
+    fold: {a:{P:[86,122], S:[104,93], A:[146,124], W:[136,108]}, b:{P:[86,122], S:[108,96], W:[141,113]}, period:5},
+    child: {a:{P:[90,100], S:[120,116], A:[84,128], W:[154,127]}, b:{P:[89,101], S:[119,118], W:[154,127]}, period:5}
   },
   warm: {
     march: {a:{P:[110,68], S:[110,34], A:[112,128], A2:[108,128], W:[111,70], W2:[111,70]}, period:1.2, fx:(q, tau) => {
@@ -736,7 +795,7 @@ function enter(){
   lastStep = t; armed = 0; skipArm = 0; if(armT) clearTimeout(armT);
   const s = run.steps[run.i], e = s.x != null ? EX[s.x] : null, L = e ? lvl(e) : null;
   const tell = text => { if(run.pa !== null) $('say').textContent = text; else speakOut(text); };   /* no speech while paused */
-  if(s.k === 'warm') tell((s.w === 0 ? 'Warm-up. ' : '') + WARM[s.w].n + '.');
+  if(s.k === 'warm') tell((s.w === 0 ? (run.cool ? 'Cool-down. ' : 'Warm-up. ') : '') + (run.cool ? COOL : WARM)[s.w].n + '.');
   else if(s.k === 'work'){ setCount(e, s.r); tell(L.n + '. ' + L.lo + ' to ' + L.hi + ' reps' + (L.each ? ' each ' + L.each + '.' : '.')); }
   else if(s.k === 'set') tell(L.n + '. Get into position.');
   else if(s.k === 'hold') tell('Hold for ' + s.dur + ' seconds.');
@@ -752,6 +811,13 @@ function start(){
   audio(); editTs = 0;
   const t = now();
   run = {steps:buildSteps(), c:S.circ, ids:EX.map(e => e.id), rounds:S.rounds, i:0, t0:t, sp:0, pt:0, pa:null, extra:0, began:t, reps:{}, alt:{}, lr:{}, skip:{}, lv0:Object.assign({}, S.lv), n:0, n2:null, lb:'', hf:0};
+  fin = null;
+  enter(); loop(true); wake(true); lock(true); render(); renderLast();
+}
+function startCool(){   /* stretches after a finished session: a short run of its own that saves nothing */
+  audio();
+  const t = now();
+  run = {cool:1, steps:COOL.map((m, w) => ({k:'warm', w, dur:45})), c:S.circ, ids:EX.map(e => e.id), rounds:S.rounds, i:0, t0:t, sp:0, pt:0, pa:null, extra:0, began:t, reps:{}, alt:{}, lr:{}, skip:{}, lv0:{}, n:0, n2:null, lb:'', hf:0};
   fin = null;
   enter(); loop(true); wake(true); lock(true); render(); renderLast();
 }
@@ -815,8 +881,21 @@ function togglePause(){
   else { const d = t - run.pa; run.sp += d; run.pt += d; run.pa = null; audio(); wake(true); }
   stash(); render();
 }
+const sumReps = (h, list) => list.reduce((n, e) => n + (e.timed ? 0 : (h.reps[e.id] || []).reduce((x, y) => x + (y > 0 ? y : 0), 0)), 0);
+function bestAt(e, h){   /* the highest single round at this level so far */
+  if(e.timed) return false;
+  const at = H.indexOf(h), top = a => Math.max(0, ...(a || [])), m = top(h.reps[e.id]);
+  const prev = (at < 0 ? H : H.slice(0, at)).filter(x => x !== h && x.lv[e.id] === h.lv[e.id] && top(x.reps[e.id]) > 0);
+  return m > 0 && prev.length > 0 && m > Math.max(...prev.map(x => top(x.reps[e.id])));
+}
 function finish(complete){
   const dur = Math.round(totalMs() / 1000);
+  if(run.cool){
+    fin = {cool:1, dur, partial:!complete};
+    run = null; armed = 0; lastStep = now(); stash(); loop(false); wake(false); lock(false);
+    if(complete){ beep(880, 600); tell('Cool-down done.'); } else { hush(); $('say').textContent = 'Cool-down ended.'; }
+    render(); renderLast(); return;
+  }
   let ts = run.began;   /* filed under the day it started */
   while(H.some(h => h.ts === ts)) ts++;
   const entry = {ts, c:run.c === 'b' ? 'b' : 'a', dur, rounds:run.rounds, hold:S.hold, rest:S.rest, lv:Object.assign({}, S.lv), reps:{}, partial:!complete};
@@ -830,9 +909,15 @@ function finish(complete){
   if(skipped.length) entry.skip = skipped;
   let any = false;
   EX.forEach(e => { entry.reps[e.id] = Array.from(run.reps[e.id] || [], v => v == null ? 0 : v); if(entry.reps[e.id].some(v => v > 0)) any = true; });
-  let kept = true;
-  if(any){ H.push(entry); kept = save(); }
-  fin = {dur, partial:!complete, saved:any && kept, failed:any && !kept};
+  let kept = true, sum = '', bests = [];
+  if(any){
+    const prev = lastOf(entry.c), tot = sumReps(entry, EX);
+    bests = EX.filter(e => bestAt(e, entry)).map(e => lvl(e).n);
+    sum = tot + ' reps';
+    if(complete && prev && !prev.partial && EX.every(e => prev.reps[e.id])){ const d = tot - sumReps(prev, EX); sum += d > 0 ? ', ' + d + ' more than last time' : d < 0 ? ', ' + (-d) + ' fewer than last time' : ', same as last time'; }
+    H.push(entry); kept = save();
+  }
+  fin = {dur, partial:!complete, saved:any && kept, failed:any && !kept, ts, sum, bests};
   run = null; armed = 0; lastStep = now(); stash();
   if(complete && any && S.alt){ setCirc(S.circ === 'a' ? 'b' : 'a'); save(); renderList(); syncOpts(); }   /* next time: the other circuit */
   loop(false); wake(false); lock(false);
@@ -846,7 +931,8 @@ function tick(){
   if(s.dur != null && run.pa === null){
     const rem = s.dur + run.extra - stepMs() / 1000;
     if(rem <= 0){ beep(988, 420); buzz(200); next(false); return; }
-    if(s.k === 'warm' && WARM[s.w].half && !run.hf && rem <= s.dur / 2){ run.hf = 1; figDir = -1; beep(760, 180); tell(WARM[s.w].half); }
+    const wm = s.k === 'warm' ? (run.cool ? COOL : WARM)[s.w] : null;
+    if(wm && wm.half && !run.hf && rem <= s.dur / 2){ run.hf = 1; figDir = -1; beep(760, 180); tell(wm.half); }
     const c = Math.ceil(rem), tag = run.i + ':' + c;
     if(c <= 3 && run.lb !== tag){ run.lb = tag; beep(660, 110); }
     if(s.k === 'rest' && c === 10 && run.ten !== run.i && s.dur + run.extra >= 30){ run.ten = run.i; beep(520, 160); speak('Ten seconds.'); }   /* time to get into position */
@@ -941,10 +1027,11 @@ function render(){
     if(s.dur != null) frac = 1 - rem / (s.dur + run.extra);
     if(e) demo = exDemo(e);
     if(s.k === 'warm'){
-      const m = WARM[s.w];
-      phase = 'warm'; eyebrow = 'Warm-up · ' + (s.w + 1) + ' of ' + WARM.length; title = m.n;
-      detail = 'Then ' + (s.w < WARM.length - 1 ? WARM[s.w + 1].n.toLowerCase() : 'round 1, ' + lvl(EX[0]).n.toLowerCase());
-      digits = mmss(Math.ceil(rem)); cue = m.cue; primary = 'Skip warm-up'; demo = {key:'w:' + m.demo, dm:DEMO.warm[m.demo]};
+      const cool = !!run.cool, list = cool ? COOL : WARM, m = list[s.w], lastOne = s.w === list.length - 1;
+      phase = cool ? 'rest' : 'warm'; eyebrow = (cool ? 'Cool-down · ' : 'Warm-up · ') + (s.w + 1) + ' of ' + list.length; title = m.n;
+      detail = 'Then ' + (!lastOne ? list[s.w + 1].n.toLowerCase() : cool ? 'you are done' : 'round 1, ' + lvl(EX[0]).n.toLowerCase());
+      digits = mmss(Math.ceil(rem)); cue = m.cue; primary = cool ? (lastOne ? 'Finish' : 'Next stretch') : 'Skip warm-up'; demo = {key:(cool ? 'c:' : 'w:') + m.demo, dm:DEMO[cool ? 'cool' : 'warm'][m.demo]};
+      if(cool) doneCount = rounds * EX.length;
     }else if(s.k === 'work'){
       phase = 'work'; eyebrow = pos; title = L.n; detail = (L.d ? cap(L.d) + ' · ' : '') + 'Target ' + target(e, L).replace(' reps', '');
       digits = mmss(el); setTime = 'Set ' + mmss(el); cue = L.cue; canLv = true; showReps = true; each = L.each || ''; curId = e.id; doneCount = idx; nowIdx = idx; mode = 'solo';
@@ -964,12 +1051,16 @@ function render(){
       digits = mmss(Math.ceil(rem)); cue = (lt ? 'Last time: ' + lt + '. ' : '') + nL.cue; primary = 'Skip rest'; canLv = true; curId = ne.id; doneCount = idx + 1; demo = exDemo(ne);
     }
     if(run.pa !== null){ clock = 'Paused'; primary = 'Resume'; }
+  }else if(fin && fin.cool){
+    eyebrow = fin.partial ? 'Cool-down ended' : 'Cool-down done'; title = 'Done for today'; detail = 'Your session is saved';
+    digits = mmss(fin.dur); clock = 'Stretch time'; mode = 'nums'; cue = 'Open Log for your reps and what to change next time.'; primary = 'Back to start';
+    doneCount = rounds * EX.length;
   }else if(fin){
     eyebrow = fin.partial ? 'Session ended early' : 'Session complete';
     title = fin.partial ? 'Stopped' : 'All rounds done';
-    detail = fin.saved ? 'Saved to Last session' : fin.failed ? 'Could not save this session on this phone' : 'No sets were logged, so nothing was saved';
+    detail = fin.saved ? 'Saved · ' + fin.sum : fin.failed ? 'Could not save this session on this phone' : 'No sets were logged, so nothing was saved';
     digits = mmss(fin.dur); clock = 'Total time'; mode = 'nums';
-    cue = fin.saved ? (backupDue() ? backupDue() + ' sessions since your last backup. Scroll down to Backup and save one.' : 'Last session shows your reps and what to change next time.') : fin.failed ? 'Storage is full or blocked. Your reps show in Last session until the app closes.' : 'Start again whenever you are ready.';
+    cue = fin.saved ? (fin.bests.length ? 'Best yet: ' + fin.bests.join(', ') + '. ' : '') + (backupDue() ? backupDue() + ' sessions since your last backup. Open Settings and save one.' : 'Open Log for your reps and what to change next time.') : fin.failed ? 'Storage is full or blocked. Your reps show in Log until the app closes.' : 'Start again whenever you are ready.';
     primary = 'Back to start';
     if(!fin.partial) doneCount = rounds * EX.length;
   }else{
@@ -977,7 +1068,11 @@ function render(){
     detail = '5 guided minutes, then ' + S.rounds + ' rounds of ' + EX.length + ' exercises';
     digits = '5:00'; cue = 'Five one-minute moves: march, arm circles, hip hinge, step-back lunge and easy push-ups.'; primary = 'Start workout';
   }
-  $('stage').className = 'stage' + (phase ? ' ' + phase : '') + (run && run.pa !== null ? ' paused' : '');
+  $('stage').className = 'stage' + (phase ? ' ' + phase : '') + (run && run.pa !== null ? ' paused' : '') + (fin && !run ? ' fin' : '');
+  document.body.classList.toggle('running', !!run); $('tab-timer').classList.toggle('live', !!run);
+  const fh = !run && fin && fin.saved ? H.find(h => h.ts === fin.ts) : null;
+  $('feel').hidden = !fh; if(fh) $('feel').querySelectorAll('button').forEach(b => b.classList.toggle('on', Number(b.dataset.f) === fh.feel));
+  $('cool').hidden = !(!run && fin && !fin.cool && !fin.partial);
   if(run && S.big) mode = 'nums';   /* large timer instead of the figure */
   $('show').className = 'show ' + mode; $('nextUp').textContent = nextUp;
   $('eyebrow').textContent = eyebrow; $('clock').textContent = clock; $('title').textContent = title;
@@ -1002,10 +1097,10 @@ function render(){
   $('pause').hidden = !run; $('pause').textContent = run && run.pa !== null ? 'Resume' : 'Pause';
   $('back').hidden = !(run && run.i > 0);
   $('plus').hidden = !(s && s.k === 'rest');
-  $('nextw').hidden = !(s && s.k === 'warm');
+  $('nextw').hidden = !(s && s.k === 'warm' && !run.cool);
   $('end').hidden = !run; $('end').textContent = armed ? 'End?' : 'End'; $('end').classList.toggle('armed', !!armed);
   $('end').setAttribute('aria-label', armed ? 'Tap again to end the session' : 'End session');
-  $('cues').hidden = !!run; $('cues').textContent = 'Cues: ' + (S.cues === 'voice' && !voiceOK() ? 'beeps' : S.cues);
+  $('cues').hidden = !!run || !$('cool').hidden; $('cues').textContent = 'Cues: ' + (S.cues === 'voice' && !voiceOK() ? 'beeps' : S.cues);
   EX.forEach(e => { const li = $('row-' + e.id); if(li) li.classList.toggle('cur', e.id === curId); });
 }
 function renderList(){
@@ -1106,20 +1201,50 @@ function behind(e, h){   /* which side was lower when rounds were logged per sid
   return l >= 2 && !r ? 'left' : r >= 2 && !l ? 'right' : '';
 }
 function dayText(ts){ try{ return new Date(ts).toLocaleDateString(undefined, {weekday:'short', day:'numeric', month:'short'}); }catch(err){ return dkey(new Date(ts)); } }
-let editTs = 0, delTs = 0, delT = null, delAt = 0;
+let editTs = 0, delTs = 0, delT = null, delAt = 0, viewTs = 0, histAll = false;
+const FEEL = ['', 'easy', 'about right', 'hard'];
 function lastOf(c){ for(let i = H.length - 1; i >= 0; i--) if((H[i].c === 'b' ? 'b' : 'a') === c) return H[i]; return null; }
 function renderLast(){
   const box = $('lastBody'); box.textContent = '';
   renderProg();
+  renderStats();
   const hs = ['a', 'b'].map(lastOf).filter(Boolean).sort((p, q) => q.ts - p.ts);   /* the newest session of each circuit, newest first */
+  const one = viewTs ? H.find(h => h.ts === viewTs) : null;   /* a session picked from All sessions */
+  if(!one) viewTs = 0;
+  $('lastT').textContent = one ? 'Session' : 'Last session'; $('histBox').hidden = !H.length;
   if(!hs.length){ const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'No session logged yet. Finish one and your reps show here, with what to change next time.'; box.appendChild(p); return; }
-  hs.forEach(h => lastBlock(box, h));
+  if(one) lastBlock(box, one, !hs.includes(one)); else hs.forEach(h => lastBlock(box, h));
   const n = document.createElement('p'); n.id = 'lcount'; n.textContent = H.length + (H.length === 1 ? ' session logged.' : ' sessions logged.'); box.appendChild(n);
+  const hb = $('histBody'), all = H.slice().reverse(), shown = histAll ? all : all.slice(0, 12); hb.textContent = '';
+  shown.forEach(h => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'hrow' + (h.ts === viewTs ? ' sel' : '');
+    const t = document.createElement('b'); t.textContent = dayText(h.ts);
+    const r = document.createElement('span'); r.className = 'r'; r.textContent = mmss(h.dur);
+    const c = document.createElement('span'); c.textContent = 'Circuit ' + (h.c === 'b' ? 'B' : 'A') + (h.partial ? ' · ended early' : '') + (FEEL[h.feel] ? ' · felt ' + FEEL[h.feel] : '');
+    const n2 = document.createElement('span'); n2.className = 'r'; n2.textContent = sumReps(h, listOf(h)) + ' reps';
+    b.append(t, r, c, n2);
+    b.addEventListener('click', () => { if(run) return; viewTs = h.ts === viewTs ? 0 : h.ts; editTs = 0; renderLast(); window.scrollTo(0, 0); });
+    hb.appendChild(b);
+  });
+  if(all.length > shown.length){ const m = document.createElement('button'); m.type = 'button'; m.className = 'more'; m.textContent = 'Show all ' + all.length; m.addEventListener('click', () => { histAll = true; renderLast(); }); hb.appendChild(m); }
 }
-function lastBlock(box, h){
+function renderStats(){
+  const box = $('stats'); box.textContent = ''; box.hidden = !H.length;
+  if(!H.length) return;
+  const monday = ts => { const d = new Date(ts); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)); };
+  const weeks = new Set(H.map(h => dkey(monday(h.ts))));
+  let m = monday(now()), streak = 0;
+  if(!weeks.has(dkey(m))) m = new Date(m.getFullYear(), m.getMonth(), m.getDate() - 7);   /* this week can still be started */
+  while(weeks.has(dkey(m))){ streak++; m = new Date(m.getFullYear(), m.getMonth(), m.getDate() - 7); }
+  const secs = H.reduce((n, h) => n + (h.dur || 0), 0), hrs = secs / 3600;
+  [[H.length, H.length === 1 ? 'session' : 'sessions'], [hrs >= 10 ? Math.round(hrs) : Math.round(hrs * 10) / 10, 'hours trained'], [H.reduce((n, h) => n + sumReps(h, listOf(h)), 0), 'reps logged'], [streak, streak === 1 ? 'week in a row' : 'weeks in a row']].forEach(([v, l]) => {
+    const d = document.createElement('div'), b = document.createElement('b'), sp = document.createElement('span'); b.textContent = String(v); sp.textContent = l; d.append(b, sp); box.appendChild(d);
+  });
+}
+function lastBlock(box, h, old){   /* old: an earlier session, shown without advice */
   const list = listOf(h), at = H.indexOf(h), editing = editTs === h.ts && !run;
   const head = document.createElement('p'); head.className = 'lhead sec';
-  head.textContent = 'Circuit ' + (h.c === 'b' ? 'B' : 'A') + ' · ' + dayText(h.ts) + ' · ' + mmss(h.dur) + (h.partial ? ' · ended early' : '');
+  head.textContent = 'Circuit ' + (h.c === 'b' ? 'B' : 'A') + ' · ' + dayText(h.ts) + ' · ' + mmss(h.dur) + (h.partial ? ' · ended early' : '') + (FEEL[h.feel] ? ' · felt ' + FEEL[h.feel] : '');
   box.appendChild(head);
   list.forEach(e => {
     const L = byKey(e, h.lv[e.id]) || lvl(e), a = h.reps[e.id] || [], q = (h.lr || {})[e.id] || [], skipped = (h.skip || []).includes(e.id);
@@ -1141,16 +1266,17 @@ function lastBlock(box, h){
       row.appendChild(eds);
     }else{
       const t = document.createElement('span'); t.className = 'ad';
-      t.textContent = (src !== h ? 'From ' + dayText(src.ts) + ': ' : '') + ad.t + (side && L.each ? ' Your ' + side + ' ' + L.each + ' is behind: start each set with it.' : '');
-      row.appendChild(t);
+      if(bestAt(e, h)){ const bs = document.createElement('span'); bs.className = 'best'; bs.textContent = 'Best yet at this level. '; t.appendChild(bs); }
+      if(!old) t.appendChild(document.createTextNode((src !== h ? 'From ' + dayText(src.ts) + ': ' : '') + ad.t + (side && L.each ? ' Your ' + side + ' ' + L.each + ' is behind: start each set with it.' : '')));
+      if(t.textContent) row.appendChild(t);
       const add = (id, label, act) => {
         const btn = document.createElement('button'); btn.type = 'button'; btn.id = id; btn.textContent = label;
         btn.addEventListener('click', () => { if(run) return; act(); changed(); syncOpts(); renderList(); renderLast(); render(); });
         row.appendChild(btn);
       };
-      if(ad.act && !run) add('up-' + e.id, ad.label, ad.act);
+      if(ad.act && !run && !old) add('up-' + e.id, ad.label, ad.act);
       const was = h.from && byKey(e, h.from[e.id]);   /* a level changed mid-session can be a one-day swap */
-      if(was && !run && S.lv[e.id] === h.lv[e.id]) add('was-' + e.id, 'Back to ' + full(was), () => { S.lv[e.id] = was.k; });
+      if(was && !run && !old && S.lv[e.id] === h.lv[e.id]) add('was-' + e.id, 'Back to ' + full(was), () => { S.lv[e.id] = was.k; });
     }
     box.appendChild(row);
   });
@@ -1170,6 +1296,7 @@ function lastBlock(box, h){
     });
     tool('Cancel', () => { editTs = 0; renderLast(); });
   }else{
+    if(viewTs) tool('Show latest', () => { viewTs = 0; renderLast(); });
     tool('Edit reps', () => { editTs = h.ts; delTs = 0; if(delT) clearTimeout(delT); renderLast(); });
     tool(delTs === h.ts ? 'Delete this session?' : 'Delete session', () => {
       if(delTs !== h.ts){ delTs = h.ts; delAt = now(); if(delT) clearTimeout(delT); delT = setTimeout(() => { delTs = 0; renderLast(); }, 4000); renderLast(); return; }
@@ -1227,9 +1354,21 @@ $('go').addEventListener('click', () => {
   if(!run){ if(fin){ fin = null; lastStep = now(); render(); } else start(); return; }
   if(run.pa !== null){ togglePause(); lastStep = now(); return; }
   const k = run.steps[run.i].k;
-  if(k === 'warm') skipWarm(); else next(k === 'work');
+  if(k === 'warm' && !run.cool) skipWarm(); else next(k === 'work');
 });
 $('pause').addEventListener('click', togglePause);
+$('cool').addEventListener('click', () => { if(!run && fin && now() - lastStep >= 400) startCool(); });
+$('feel').addEventListener('click', ev => {
+  const b = ev.target.closest('button'), h = fin && H.find(x => x.ts === fin.ts); if(!b || !h || run) return;
+  const v = Number(b.dataset.f); if(h.feel === v) delete h.feel; else h.feel = v;
+  save(); render(); renderLast();
+});
+function setView(v){
+  document.body.dataset.view = v;
+  $('tabs').querySelectorAll('button').forEach(b => { if(b.dataset.to === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  window.scrollTo(0, 0);
+}
+$('tabs').addEventListener('click', ev => { const b = ev.target.closest('button'); if(b) setView(b.dataset.to); });
 $('show').addEventListener('click', () => { if(run){ S.big = S.big ? 0 : 1; changed(); render(); } });
 $('show').addEventListener('keydown', ev => { if(ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); $('show').click(); } });
 $('plus').addEventListener('click', () => { if(run && run.steps[run.i].k === 'rest'){ run.extra += 15; run.lb = ''; run.ten = -1; stash(); render(); } });
@@ -1269,10 +1408,10 @@ $('stage').addEventListener('click', () => { if(run) audio(); }, true);   /* any
 
 /* ---------- start-up ---------- */
 window.bwcCsv = () => {   /* one row per exercise per session */
-  const q = v => '"' + String(v).replace(/"/g, '""') + '"', rows = [['date', 'circuit', 'minutes', 'rounds', 'rest_seconds', 'ended_early', 'exercise', 'level', 'round_1', 'round_2', 'round_3', 'round_4']];
+  const q = v => '"' + String(v).replace(/"/g, '""') + '"', rows = [['date', 'circuit', 'minutes', 'rounds', 'rest_seconds', 'ended_early', 'exercise', 'level', 'round_1', 'round_2', 'round_3', 'round_4', 'felt']];
   H.forEach(h => listOf(h).forEach(e => {
     const L = byKey(e, h.lv[e.id]), a = h.reps[e.id] || [];
-    rows.push([dkey(new Date(h.ts)), h.c === 'b' ? 'B' : 'A', Math.round((h.dur || 0) / 60), h.rounds, h.rest || '', h.partial ? 'yes' : 'no', e.name, L ? full(L) : h.lv[e.id], a[0] || 0, a[1] || 0, a[2] || 0, a[3] || 0]);
+    rows.push([dkey(new Date(h.ts)), h.c === 'b' ? 'B' : 'A', Math.round((h.dur || 0) / 60), h.rounds, h.rest || '', h.partial ? 'yes' : 'no', e.name, L ? full(L) : h.lv[e.id], a[0] || 0, a[1] || 0, a[2] || 0, a[3] || 0, FEEL[h.feel] || '']);
   }));
   return rows.map(r => r.map(q).join(',')).join('\r\n');
 };

@@ -48,6 +48,10 @@ The service worker's cache name is a hash of the built assets, so every rebuild 
 
 Everything lives in one IIFE at the bottom of `src/index.html`.
 
+- The page is five views switched by the tab bar (`#tabs`, `setView()`): Timer (timer panel and This week), Plan (exercise list), Log (totals, Last session, All sessions), Progress, Settings (settings, Backup, footer). A section belongs to a view through its `data-v` attribute; `body[data-view]` says which one shows. The bar is fixed to the bottom, except on a phone during a session, when it sits under the timer panel so nothing covers the Pause row (`body.running`). From 900 px wide the timer panel always shows.
+- `COOL`: four 45-second stretches. After a finished session the finish screen offers "Cool-down"; `startCool()` runs them as a session of its own (`run.cool`, steps of kind `warm`) that saves nothing. Their figures are in `DEMO.cool`.
+- The finish screen totals the reps, compares them with the last session of that circuit, names any bests (`bestAt()`: highest single round at that level so far) and asks "How did it feel?", saved as `feel` on the entry.
+
 - `CIRC.a` and `CIRC.b`: the two circuits, six exercise slots each; `ALL` is both. `EX` is the exercise list in use: `plan(S.circ, S.len)`, switched by `setCirc()`. With `S.len` at 8 or 10, `plan()` adds moves from the other circuit in the order given by `EXTRA`, keeping the timed hold last. A running session keeps its own list in `run.ids`; `listOf(h)` gives the exercises a saved session contains. Each slot has `id`, `name`, `def` (the default level's key), optional `timed`, and `levels`, listed easiest first (`k` key, `n` name, `d` detail, `lo`/`hi` rep range, `each` = `'leg'` or `'side'`, `cue`). `byKey()`, `lvPos()` and `stepLv()` look levels up and step between them.
 - `WARM`: the five one-minute warm-up moves. The last one is an easy incline push-up, so the shoulders and wrists are warm before the first push set.
 - `/* FIG-START */ ... /* FIG-END */`: the stick-figure demos. `DEMO[exerciseId][levelKey]` must exist for every level, and `DEMO.warm[name]` for every warm-up move. A demo is two key poses `a` and `b` in a 220 x 140 box (floor line at y = 132, feet at y = 128). Pose keys: `P` hip, `S` shoulder, `H` head, `W`/`W2` hands, `A`/`A2` feet. Elbows and knees are solved so limb lengths stay fixed. Helpers: `lean()` for a rigid body pivoting on the feet (push-ups, rows), `hips: true` for hands on hips, `flat: true` for an arm seen end-on, `props` for furniture as an SVG path.
@@ -59,7 +63,7 @@ Everything lives in one IIFE at the bottom of `src/index.html`.
 - Delete session needs a second tap at least half a second after the first, like End.
 - Skip (tapped twice) drops one exercise from the rest of the session by removing its steps (`skipToday()`); the saved level is untouched. Easier and Harder change the saved level, and Last session then offers "Back to ..." so a mid-session change can be a one-day swap.
 - Tapping the figure area switches to a large timer (`S.big`) and back. During a set the panel shows what comes next. Rests of 30 seconds or more give one extra beep at 10 seconds left.
-- Last session shows the newest session of each circuit. Edit reps and Delete session (tapped twice) work on those.
+- Last session shows the newest session of each circuit. All sessions lists every session; tapping one opens it in place (`viewTs`), without advice if it is not the newest of its circuit. Edit reps and Delete session (tapped twice) work on whichever is shown.
 - `window.bwcCsv()` returns the history as CSV; it is the one global, there for the Backup section's spreadsheet button.
 - `render()` redraws the timer panel from state. `renderList()`, `renderWeek()`, `renderLast()`, `renderProg()` draw the sections below it. `renderLast()` calls `renderProg()`.
 - This week has no fixed days: it counts sessions against `S.days` (3 to 6 strength days) and walks, and says whether today is free for strength (not if you already have the week's number, or trained yesterday on a three-day week).
@@ -72,7 +76,7 @@ Stored in `localStorage` under the key `bwct.v2` as `{ s, h, w }`. `w` maps a da
 
 - **Levels are stored by their key `k`**, in settings and in every history entry. Never rename or reuse a key that has shipped. Reordering levels, adding one anywhere, or changing `def` is safe. To retire a level, keep its entry so old history still reads.
 - Exercise ids are unique across both circuits and are saved in history, like level keys: never rename one that has shipped.
-- History entries are `{ ts, c, dur, rounds, hold, rest, lv, reps, partial }` (`c` is the circuit, `'a'` or `'b'`; `hold` is that circuit's hold), where `reps[exerciseId]` is one number per round (seconds for the plank, `0` meaning "not done at this level"). Optional: `lr[exerciseId]` with `[left, right]` for rounds logged per side (else `0`), `skip` (list of exercise ids skipped), `from[exerciseId]` (level at the start when it was changed mid-session).
+- History entries are `{ ts, c, dur, rounds, hold, rest, lv, reps, partial }` (`c` is the circuit, `'a'` or `'b'`; `hold` is that circuit's hold), where `reps[exerciseId]` is one number per round (seconds for the plank, `0` meaning "not done at this level"). Optional: `lr[exerciseId]` with `[left, right]` for rounds logged per side (else `0`), `skip` (list of exercise ids skipped), `from[exerciseId]` (level at the start when it was changed mid-session), `feel` (1 easy, 2 about right, 3 hard).
 - Changing a default only affects new installs. To move someone who already has saved settings, convert on load and only move values that still equal the old default.
 - Keep the key name. If the shape must change, convert old data on load.
 - History is saved whole. Do not cap it.
@@ -89,7 +93,7 @@ Stored in `localStorage` under the key `bwct.v2` as `{ s, h, w }`. `w` maps a da
 - There is no vibration on iOS.
 - Voice cues use the phone's built-in speech.
 - Deleting the home-screen icon deletes the saved data, which is why Backup exists. Backup uses the share sheet; a download link does nothing inside a home-screen app, so the fallback download only runs in a normal browser tab.
-- iPhone SE-size screens (667 px tall, less in a home-screen app): a `max-height:720px` rule tightens the timer panel so the main button and the Pause row stay on screen during a set. Check both 390 x 844 and 375 x 647 when you touch the panel.
+- iPhone SE-size screens (667 px tall, less in a home-screen app): a `max-height:720px` rule tightens the timer panel so the main button and the Pause row stay on screen during a set. On the start and finish screens the fixed tab bar must not cover the panel's buttons. Check both 390 x 844 and 375 x 647 when you touch the panel.
 
 This code was checked in desktop Chrome, including with the network off, but written for iOS from documentation. Treat what the owner reports from the phone as the truth, and say plainly when a fix could not be tested on a real iPhone.
 
@@ -104,7 +108,7 @@ This code was checked in desktop Chrome, including with the network off, but wri
 
 ## Checking a change
 
-Before pushing, run `node tools/check.js` after the build. It drives a full session at 390 x 844 and 375 x 647 (double taps, per-side reps, Easier and Harder, pause, skip, reload across midnight, finish, the swap to circuit B, editing, walks, export, offline, delete) and must end with "all passed". Add a check there when you fix a bug. It cannot judge how things look, so also do this by hand:
+Before pushing, run `node tools/check.js` after the build. It drives a full session at 390 x 844 and 375 x 647 (double taps, per-side reps, Easier and Harder, pause, skip, reload across midnight, finish, the swap to circuit B, the tabs, the finish summary, the cool-down, opening an old session, editing, walks, export, offline, delete) and must end with "all passed". Add a check there when you fix a bug. It cannot judge how things look, so also do this by hand:
 
 1. `python3 -m http.server 8000` in the repository root, open `http://localhost:8000/` at phone width (390 px).
 2. Start a session, skip the warm-up, log a set, let a rest count down, use Easier and Harder, finish. Confirm "Last session" shows it and no console errors appear.

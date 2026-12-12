@@ -74,7 +74,7 @@ rep("</div>\n</main>", """<style>
 #bklast{margin:0 0 10px;font-size:.875rem;font-weight:700}
 #bkmsg{margin:8px 0 0;font-size:.875rem;color:var(--muted);min-height:1.4em}
 </style>
-<section class="blk" id="backup">
+<section class="blk" id="backup" data-v="settings">
   <h2>Backup</h2>
   <p class="sub">Everything is stored on this device. Save a backup file now and then, and restore it here if you reinstall the app or change phones. The spreadsheet export is for reading your history elsewhere; it cannot be restored.</p>
   <div class="bkrow"><button type="button" id="bksave">Save a backup</button><input class="sr" type="file" id="bkfile" accept="application/json,.json"><label for="bkfile">Restore from a backup</label><button type="button" id="bkcsv">Export as a spreadsheet</button></div>
