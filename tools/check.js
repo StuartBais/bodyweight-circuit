@@ -119,7 +119,7 @@ async function session(browser, url, w, h){
   await tap('#go');
   for(let i = 0; i < 3; i++){ await p.clock.fastForward(46000); await wait(400); }
   ok((await txt('#eyebrow')) === 'Cool-down done' && (await store(STORE)).h.length === 1 && (await store('bwct.run')) === null, 'Cool-down ends on its own and saves nothing extra');
-  ok(await p.$$eval('#progBody svg', s => s.length) === 5, 'Progress draws a chart for each exercise done');
+  ok(await p.$$eval('#progBody svg', s => s.length) === 6, 'Progress draws reps per week and a chart for each exercise done');
   ok(/1 session is not in a backup/.test(await txt('#bklast')), 'Backup shows what is not backed up');
   await tap('#go');
   ok((await txt('#go')) === 'Start workout', 'Back to start');
@@ -135,8 +135,11 @@ async function session(browser, url, w, h){
   await p.click('#histBody .hrow'); await wait(100);
   ok((await txt('#lastT')) === 'Last session', 'and closes again');
   await p.click('#lastBody .ltools button:first-child'); await wait(200);
+  await p.fill('#ed-note', 'left knee sore');
   await p.fill('#ed-squat-0', '11'); await p.click('#lastBody .ltools button:first-child'); await wait(200);
   ok((await store(STORE)).h[0].reps.squat[0] === 11 && /11 · /.test(await txt('#lastBody')), 'Edit reps changes a saved number');
+  ok((await store(STORE)).h[0].note === 'left knee sore' && /left knee sore/.test(await txt('#lastBody')) && /left knee sore/.test(await p.evaluate(() => window.bwcCsv())), 'a note is saved, shown and exported');
+  ok(await p.$$eval('#cal .cd', d => d.length) === 30 && await p.$$eval('#cal .sq.on', d => d.length) === 1, 'Month shows the session on its day');
   await tab('timer'); await p.click('#day-0'); await p.click('#day-0'); await wait(200);
   ok(Object.values((await store(STORE)).w)[0] === 45 && /45 minutes/.test(await txt('#weeknote')), 'two taps on a day log a 45 minute walk');
   ok((await p.evaluate(() => window.bwcCsv())).split('\r\n').length === 7, 'spreadsheet export has a row per exercise');
@@ -151,6 +154,34 @@ async function session(browser, url, w, h){
   await tap('#go'); await tap('#end'); await tap('#end'); await tap('#go');
   await tab('settings'); await p.click('#len-6 + label'); await p.click('#days-3 + label'); await wait(200);
   await p.click('#circ-a + label'); await wait(200);
+  // own moves, short warm-up, swap for today, easy week
+  await tab('plan'); await p.click('#moves'); await p.selectOption('#mv-0', 'pike'); await wait(100);
+  ok((await store(STORE)).s.custom.a[0] === 'pike' && await p.$('#mv-1') !== null && !(await p.$('#mv-5')), 'Change moves puts another move in a slot');
+  await p.click('#movesStd'); await p.click('#moves'); await wait(100);
+  ok(!(await store(STORE)).s.custom.a && await p.$('#lv-squat') !== null, 'Standard moves brings the list back');
+  await tab('settings'); await p.click('#warm-3 + label'); await wait(100); await tab('timer');
+  ok(/^3 guided minutes/.test(await txt('#detail')), 'Warm-up can be 3 minutes');
+  await p.click('#go'); await wait(600);
+  ok((await txt('#eyebrow')) === 'Warm-up · 1 of 3', 'the short warm-up has three moves');
+  await tap('#go'); await tap('#swapx');
+  ok((await txt('#title')) === 'Side lunge' && (await txt('#swapx')) === 'Swap back' && await inView('#go'), 'Swap trades the move for a similar one');
+  await tap('#go'); await tap('#end'); await tap('#end');
+  let hs = (await store(STORE)).h; const sw = hs[hs.length - 1];
+  ok(hs.length === 2 && sw.partial && sw.reps.side[0] > 0 && sw.ids[0] === 'side', 'a swapped move is saved under its own name');
+  await tap('#go');
+  ok(await p.$('#lv-squat') !== null && !(await p.$('#lv-side')), 'the swap was for one session only');
+  await tab('settings'); await p.click('#warm-5 + label'); await wait(100); await tab('log');
+  await p.click('#lastBody .ltools button:last-child'); await wait(700); await p.click('#lastBody .ltools button:last-child'); await wait(200);
+  ok((await store(STORE)).h.length === 1, 'the test session is deleted again');
+  await p.evaluate(k => { const d = JSON.parse(localStorage.getItem(k)); d.h[0].feel = 3; d.h.push(Object.assign({}, d.h[0], {ts:d.h[0].ts + 1000})); localStorage.setItem(k, JSON.stringify(d)); }, STORE);
+  await p.reload(); await p.clock.runFor(500);
+  ok(await p.isVisible('#deload') && /felt hard/.test(await txt('#deloadT')), 'two hard sessions offer an easy week');
+  await p.click('#deloadB'); await wait(100);
+  ok((await store(STORE)).s.rounds === 2 && /easy week/.test(await txt('#detail')), 'an easy week sets 2 rounds');
+  await p.click('#deloadB'); await wait(100);
+  ok((await store(STORE)).s.rounds === 3 && !(await p.isVisible('#deload')), 'and ending it brings the rounds back');
+  await p.evaluate(k => { const d = JSON.parse(localStorage.getItem(k)); d.h.pop(); delete d.s.deloadAt; localStorage.setItem(k, JSON.stringify(d)); }, STORE);
+  await p.reload(); await p.clock.runFor(500);
   ok((await txt('#planT')) === 'Circuit A' && await p.$('#lv-squat') !== null, 'the circuit can be switched back by hand');
 
   // offline
