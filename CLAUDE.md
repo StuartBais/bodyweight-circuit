@@ -112,6 +112,9 @@ This code was checked in desktop Chrome, including with the network off, but wri
 - Display face: Sofia Sans Extra Condensed. Body: Schibsted Grotesk. Both bundled.
 - Words are short and literal. A button says what it does. Errors say what went wrong and what to do.
 - Respect `prefers-reduced-motion` (figures become still pictures).
+- Motion is feedback, never decoration, and stays short: a press answers in about 100 ms (`button:active` scale), a tab or a step eases in over about 200 ms (`body.vin`, `.stage.stepin`), nothing runs longer than half a second. The reduced-motion rule switches all of it off.
+- iOS gives a web app no vibration (the switch-checkbox trick was closed in iOS 26.5), and the silent switch mutes the beeps, so timing cues are also shown: the digits pulse in the last three seconds (`.digits.tick`) and the panel flashes once when a timer runs out (`.stage.flash`). Keep a visual twin for any new sound cue.
+- A finished session, cool-down or yoga flow ends on `chime()` (three rising notes) and the round rail fills in a wave (`.stage.cele`). Keep the finish calm: no confetti, no streak guilt.
 - No frameworks, no bundler, no dependencies.
 
 ## Checking a change
