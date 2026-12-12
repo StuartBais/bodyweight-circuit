@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""Build the standalone, offline copy of the timer.
+
+Reads  src/index.html  (the page as it is kept in Claude)
+Writes index.html, sw.js and manifest.webmanifest in the repository root.
+
+Run from anywhere:  python3 tools/build.py
+"""
+import hashlib
+import json
+import pathlib
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+s = (ROOT / "src" / "index.html").read_text(encoding="utf-8")
+
+
+def rep(old, new, count=1):
+    """Replace text that must be present exactly `count` times, so a changed source fails loudly."""
+    global s
+    found = s.count(old)
+    if found != count:
+        raise SystemExit(f"build: expected {count} of {old[:60]!r}, found {found}")
+    s = s.replace(old, new)
+
+
+FONTS = [
+    ("Sofia Sans Extra Condensed", 700, "sofia-sans-extra-condensed-latin-700-normal.woff2"),
+    ("Sofia Sans Extra Condensed", 800, "sofia-sans-extra-condensed-latin-800-normal.woff2"),
+    ("Schibsted Grotesk", 400, "schibsted-grotesk-latin-400-normal.woff2"),
+    ("Schibsted Grotesk", 500, "schibsted-grotesk-latin-500-normal.woff2"),
+    ("Schibsted Grotesk", 700, "schibsted-grotesk-latin-700-normal.woff2"),
+]
+font_css = "\n".join(
+    f'@font-face{{font-family:"{fam}";font-weight:{w};font-style:normal;font-display:swap;src:url(fonts/{f}) format("woff2")}}'
+    for fam, w, f in FONTS
+)
+
+# ---- head: fonts from this folder, home-screen tags, safe areas ----
+a = s.index('<link rel="preconnect" href="https://fonts.googleapis.com">')
+b = s.index("<style>", a)
+s = s[:a] + s[b:]
+a = s.index('<meta name="claude:search"')
+b = s.index("\n", a) + 1
+s = s[:a] + s[b:]
+rep('<meta name="viewport" content="width=device-width, initial-scale=1">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">')
+rep("<title>Bodyweight circuit timer</title>\n", """<title>Bodyweight circuit timer</title>
+<meta name="description" content="Guided bodyweight circuit timer that works offline.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ECEFF2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D151C" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Circuit">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<style>
+""" + font_css + """
+html{background:var(--bg)}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+</style>
+""")
+
+# ---- the Claude viewer's header tag becomes a plain header ----
+rep("claude-header{display:flex;", ".hdr{display:flex;")
+rep('<claude-header><span class="brand">Bodyweight circuit</span></claude-header>',
+    '<header class="hdr"><span class="brand">Bodyweight circuit</span></header>')
+
+# ---- storage wording: this copy keeps everything on the device ----
+rep("Your levels, sessions and walks are saved in this browser.",
+    "Your levels, sessions and walks are saved on this device only.", count=2)
+
+# ---- backup and restore, service worker ----
+rep("</div>\n</main>", """<style>
+.bkrow{display:flex;flex-wrap:wrap;gap:8px}
+.bkrow button,.bkrow label{display:inline-flex;align-items:center;min-height:44px;padding:10px 14px;border-radius:10px;border:1.5px solid var(--ink);background:transparent;font-weight:700;font-size:.875rem;cursor:pointer}
+#bkfile:focus-visible+label{outline:3px solid currentColor;outline-offset:2px}
+#bkmsg{margin:8px 0 0;font-size:.875rem;color:var(--muted);min-height:1.4em}
+</style>
+<section class="blk" id="backup">
+  <h2>Backup</h2>
+  <p class="sub">Everything is stored on this device. Save a backup file now and then, and restore it here if you reinstall the app or change phones.</p>
+  <div class="bkrow"><button type="button" id="bksave">Save a backup</button><input class="sr" type="file" id="bkfile" accept="application/json,.json"><label for="bkfile">Restore from a backup</label></div>
+  <p id="bkmsg" role="status"></p>
+</section>
+
+</div>
+</main>""")
+rep("</body>", """<script>
+(() => {
+  'use strict';
+  const KEY = 'bwct.v1', msg = t => { document.getElementById('bkmsg').textContent = t; };
+  document.getElementById('bksave').addEventListener('click', async () => {
+    let raw = null;
+    try{ raw = localStorage.getItem(KEY); }catch(err){}
+    if(!raw){ msg('Nothing to back up yet. Change a level or finish a session first.'); return; }
+    const d = new Date(), name = 'bodyweight-circuit-backup-' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '.json';
+    const file = new File([raw], name, {type:'application/json'});
+    try{
+      if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:'Bodyweight circuit backup'}); msg('Backup saved or shared.'); return; }
+    }catch(err){ if(err && err.name === 'AbortError'){ msg('Backup cancelled.'); return; } }
+    try{
+      const a = document.createElement('a'), url = URL.createObjectURL(file);
+      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      msg('Backup saved as ' + name + '.');
+    }catch(err){ msg('Could not save a backup on this device.'); }
+  });
+  document.getElementById('bkfile').addEventListener('change', async ev => {
+    const f = ev.target.files && ev.target.files[0];
+    if(!f) return;
+    try{
+      const d = JSON.parse(await f.text());
+      if(!d || typeof d !== 'object' || !d.s || typeof d.s !== 'object' || !Array.isArray(d.h)) throw new Error('not a backup');
+      let cur = null;
+      try{ cur = JSON.parse(localStorage.getItem(KEY) || 'null'); }catch(err){}
+      if(cur && Array.isArray(cur.h)){   /* keep sessions and walks already on this device */
+        const seen = new Set(d.h.map(h => h && h.ts));
+        cur.h.forEach(h => { if(h && !seen.has(h.ts)) d.h.push(h); });
+        d.h.sort((p, q) => (p.ts || 0) - (q.ts || 0));
+        d.w = Object.assign({}, cur.w || {}, d.w || {});
+      }
+      localStorage.setItem(KEY, JSON.stringify(d));
+      msg('Backup restored. Reloading.');
+      setTimeout(() => location.reload(), 700);
+    }catch(err){ msg('That file is not a backup from this app. Choose the .json file you saved here.'); ev.target.value = ''; }
+  });
+  if('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+  if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+})();
+</script>
+</body>""")
+
+(ROOT / "index.html").write_text(s, encoding="utf-8")
+
+# ---- manifest ----
+manifest = {
+    "name": "Bodyweight circuit",
+    "short_name": "Circuit",
+    "description": "Guided bodyweight circuit timer that works offline.",
+    "start_url": "./",
+    "scope": "./",
+    "display": "standalone",
+    "background_color": "#ECEFF2",
+    "theme_color": "#14202B",
+    "icons": [
+        {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+        {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+        {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    ],
+}
+(ROOT / "manifest.webmanifest").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+# ---- service worker: everything cached at install, served from the cache, refreshed in the background ----
+assets = ["index.html", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"] + [f"fonts/{f}" for _, _, f in FONTS]
+digest = hashlib.sha256()
+for rel in assets:
+    digest.update((ROOT / rel).read_bytes())
+version = digest.hexdigest()[:12]
+sw = """/* Offline cache for the bodyweight circuit timer. Built by tools/build.py; do not edit by hand. */
+const CACHE = 'bwc-%s';
+const ASSETS = %s;
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if(req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  e.respondWith(caches.open(CACHE).then(async c => {
+    const hit = await c.match(req, {ignoreSearch:true});
+    const fresh = fetch(req).then(res => { if(res && res.ok) c.put(req, res.clone()); return res; }).catch(() => null);
+    if(hit){ e.waitUntil(fresh); return hit; }
+    return (await fresh) || new Response('Offline', {status:503, headers:{'Content-Type':'text/plain'}});
+  }));
+});
+""" % (version, json.dumps(["./"] + ["./" + a for a in assets]))
+(ROOT / "sw.js").write_text(sw, encoding="utf-8")
+print("built", version, len(s), "bytes of HTML")

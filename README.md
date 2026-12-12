@@ -1,1 +1,23 @@
-# bodyweight-circuit
+# Bodyweight circuit timer
+
+A guided timer for a three-round bodyweight circuit: a five-move warm-up, six exercises per round, rest countdowns, a rep counter, animated demos of every move and a weekly log. It runs entirely in the browser and works offline once it has been opened one time.
+
+## Put it on an iPhone
+
+1. Open the site address in Safari.
+2. Tap Share, then **Add to Home Screen**.
+3. Open it from the new icon once while you are online. After that it works without a connection.
+
+## Good to know
+
+- Levels, sessions and walks are stored on the device only. Use **Backup** at the bottom of the page to save a file you can restore later.
+- Beeps follow the phone's silent switch. Turn silent mode off to hear them.
+- Keeping the screen awake from a home-screen app needs iOS 18.4 or later. On older versions, set Auto-Lock to Never while you train.
+
+## Files
+
+- `CLAUDE.md`: the standing brief for Claude Code. How the app is used, the rules for changing it, and the build and release steps.
+- `index.html`, `sw.js`, `manifest.webmanifest`: the built app. Do not edit these by hand.
+- `src/index.html`: the source page.
+- `tools/build.py`: rebuilds the app from the source page (`python3 tools/build.py`).
+- `fonts/`: Sofia Sans Extra Condensed and Schibsted Grotesk, both under the SIL Open Font License 1.1 (licence texts alongside).
