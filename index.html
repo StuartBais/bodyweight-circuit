@@ -200,6 +200,15 @@ body:not([data-view="timer"]) [data-v="timer"],body:not([data-view="plan"]) [dat
 
 <div class="side">
 
+<section class="startbox" id="startBox" data-v="timer" hidden>
+  <h2>Where are you starting?</h2>
+  <p>This sets every exercise to a level that fits. You can change any of them in Plan.</p>
+  <button type="button" class="hrow" data-start="new"><b>New to strength training</b><span></span><span>Fewer than 3 push-ups on the floor</span></button>
+  <button type="button" class="hrow" data-start="mid"><b>Some training</b><span></span><span>About 5 to 10 push-ups on the floor</span></button>
+  <button type="button" class="hrow" data-start="strong"><b>Trained</b><span></span><span>15 or more push-ups on the floor</span></button>
+  <p class="sm">Pregnant, or gave birth recently? Get the all-clear from your doctor or midwife before you start.</p>
+</section>
+
 <style>
 .side{display:grid;gap:32px;min-width:0}
 .blk{border-top:3px solid var(--ink);padding-top:10px;min-width:0}
@@ -250,7 +259,7 @@ body:not([data-view="timer"]) [data-v="timer"],body:not([data-view="plan"]) [dat
     <li><span class="num">05</span><span></span><div class="what"><b>Doorway row, holding a door frame</b><span class="tg">8–15 reps</span></div></li>
     <li><span class="num">06</span><span></span><div class="what"><b>Forearm plank</b><span class="tg">Hold 40 seconds</span></div></li>
   </ol>
-  <div class="ltools" id="planTools"><button type="button" id="moves">Change moves</button><button type="button" id="movesStd" hidden>Standard moves</button></div>
+  <div class="ltools" id="planTools"><button type="button" id="moves">Change moves</button><button type="button" id="movesStd" hidden>Standard moves</button><button type="button" id="startBtn">Set starting levels</button></div>
 </section>
 
 <section class="blk" id="settings" data-v="settings">
@@ -359,6 +368,12 @@ body:not([data-view="timer"]) [data-v="timer"],body:not([data-view="plan"]) [dat
 .key{margin:12px 0 0;font-size:.8125rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}
 .key span{display:inline-flex;align-items:center;gap:6px}
 #weeknote{margin:8px 0 0;font-size:.875rem}
+.startbox{padding:14px 14px 10px;border:2px solid var(--ink);border-radius:16px;background:var(--surface)}
+.startbox[hidden]{display:none}
+.startbox h2{margin:0 0 4px;font:800 1.75rem/1 var(--display);letter-spacing:.03em;text-transform:uppercase}
+.startbox p{margin:0 0 6px;font-size:.875rem;color:var(--muted)}
+.startbox .sm{margin:10px 0 0;font-size:.8125rem}
+.startbox .hrow:last-of-type{border-bottom:0}
 #deload{margin:14px 0 0;padding:12px;border:1.5px solid var(--ink);border-radius:12px;background:var(--surface)}
 #deload p{margin:0;font-size:.875rem;font-weight:700}
 #deload[hidden]{display:none}
@@ -453,7 +468,7 @@ footer p{margin:0 0 4px}
 </div>
 </main>
 <nav class="tabs" id="tabs" aria-label="Sections"><button type="button" id="tab-timer" data-to="timer" aria-current="page">Timer</button><button type="button" id="tab-plan" data-to="plan">Plan</button><button type="button" id="tab-log" data-to="log">Log</button><button type="button" id="tab-progress" data-to="progress">Progress</button><button type="button" id="tab-settings" data-to="settings">Settings</button></nav>
-<footer data-v="settings"><p>Your levels, sessions and walks are saved on this device only.</p><p>Skip jumping moves for now, and stop any exercise that causes sharp pain.</p></footer>
+<footer data-v="settings"><p>Your levels, sessions and walks are saved on this device only.</p><p>Skip jumping moves for now, and stop any exercise that causes sharp pain.</p><p>Pregnant, or gave birth recently? Get the all-clear from your doctor or midwife before you start.</p></footer>
 
 <script>
 (() => {
@@ -501,6 +516,7 @@ const CIRC = {a:[
     {k:'side', n:'Side lunge', lo:8, hi:12, each:'leg', cue:'Big step to the side. Sit back over that heel, other leg straight, then push back to standing.'},
     {k:'cossack', n:'Cossack squat', lo:6, hi:10, each:'leg', cue:'Wide stance. Sink over one heel as low as you can, other leg straight, toes up. Stay low as you change sides.'}]},
   {id:'pike', name:'Pike push-up', def:'pike', levels:[
+    {k:'sofa', n:'Pike push-up', d:'hands on a sofa or chair', lo:8, hi:12, cue:'Hands on the edge of a sofa, hips high. Lower your head between your hands, elbows pointing back.'},
     {k:'short', n:'Pike push-up', d:'half depth', lo:8, hi:12, cue:'Hips high in an upside-down V. Lower halfway, elbows pointing back.'},
     {k:'pike', n:'Pike push-up', d:'hips high', lo:6, hi:12, cue:'Hips high in an upside-down V. Lower your head to a spot just ahead of your hands, elbows pointing back.'},
     {k:'raised', n:'Pike push-up', d:'feet on a chair', lo:5, hi:10, cue:'Chair against a wall. Feet on it, hips over your shoulders. Lower your head to a spot just ahead of your hands.'}]},
@@ -582,6 +598,7 @@ const DEMO = {
     cossack: {a:{P:[110,79], S:[110,45], A:[144,128], A2:[76,128]}, b:{P:[132,106], S:[126,72], A:[150,128], A2:[76,124]}, hips:true}
   },
   pike: {
+    sofa: {a:{A:[70,128], P:[103,78], S:[134,64.5], W:[140,100]}, b:{P:[106,80], S:[138,84]}, props:'M132 132V102H172V132'},
     short: {a:PIKE.a, b:{P:[108,81.4], S:[135.5,101.2]}},
     pike: PIKE,
     raised: {a:{A:[52,100], P:[93,56], S:[100.5,91], W:[106,128]}, b:{P:[100,64], S:[110,97]}, props:'M30 132V104H60V132'}
@@ -1164,6 +1181,7 @@ function render(){
     if(!S.warm) demo = exDemo(EX[0]);
   }
   $('stage').className = 'stage' + (phase ? ' ' + phase : '') + (run && run.pa !== null ? ' paused' : '') + (fin && !run ? ' fin' : '');
+  $('startBox').hidden = !!run || !(startShow || (!S.start && !H.length));
   document.body.classList.toggle('running', !!run); $('tab-timer').classList.toggle('live', !!run);
   const fh = !run && fin && fin.saved ? H.find(h => h.ts === fin.ts) : null;
   $('feel').hidden = !fh; if(fh) $('feel').querySelectorAll('button').forEach(b => b.classList.toggle('on', Number(b.dataset.f) === fh.feel));
@@ -1202,7 +1220,18 @@ function render(){
   $('cues').hidden = !!run || !$('cool').hidden; $('cues').textContent = 'Cues: ' + (S.cues === 'voice' && !voiceOK() ? 'beeps' : S.cues);
   EX.forEach(e => { const li = $('row-' + e.id); if(li) li.classList.toggle('cur', e.id === curId); });
 }
-let planEdit = false;
+let planEdit = false, startShow = false;
+const START = {   /* starting levels for three kinds of beginner; "strong" is the default set */
+  new:{hold:{a:20, b:20}, lv:{squat:'chair', push:'counter', lunge:'chair', bridge:'bridge', back:'superman', plank:'knee', side:'side', pike:'sofa', hinge:'morning', row:'doorway', calf:'both', hollow:'deadbug'}},
+  mid:{hold:{a:30, b:20}, lv:{squat:'squat', push:'floor', lunge:'reverse', bridge:'pause', back:'angel', plank:'forearm', side:'side', pike:'short', hinge:'chair', row:'doorway', calf:'both', hollow:'deadbug'}},
+  strong:{hold:{a:40, b:20}, lv:DEF.lv}
+};
+function setStart(k){
+  const st = START[k]; if(!st || run) return;
+  ALL.forEach(e => { if(byKey(e, st.lv[e.id])) S.lv[e.id] = st.lv[e.id]; });
+  S.holds = Object.assign({}, st.hold); S.hold = S.holds[S.circ]; S.start = k; startShow = false;
+  save(); syncOpts(); renderList(); renderLast(); render();
+}
 function renderList(){
   const ol = $('list'); ol.textContent = '';
   if(run) planEdit = false;
@@ -1537,6 +1566,8 @@ $('testSound').addEventListener('click', () => {
   beep(660, 160); setTimeout(() => beep(988, 300), 350); if(S.cues === 'voice') setTimeout(() => speak('Sound works.'), 800);
   $('soundMsg').textContent = 'You should hear two beeps' + (S.cues === 'voice' ? ' and a voice' : '') + '. Nothing? Check the silent switch and the volume.';
 });
+$('startBox').addEventListener('click', ev => { const b = ev.target.closest('button'); if(b) setStart(b.dataset.start); });
+$('startBtn').addEventListener('click', () => { if(run) return; startShow = true; setView('timer'); render(); $('startBox').scrollIntoView({block:'center'}); });
 $('swapx').addEventListener('click', () => { if(now() - lastStep >= 400) swapToday(); });
 $('moves').addEventListener('click', () => { if(run) return; planEdit = !planEdit; renderList(); });
 $('movesStd').addEventListener('click', () => { if(run) return; delete S.custom[S.circ]; EX = plan(S.circ, S.len); changed(); renderList(); renderLast(); render(); });

@@ -17,7 +17,7 @@ What that means for every change:
 
 - The timer panel comes first. Big numerals, big tap targets (44 px minimum), nothing important below the fold during a set.
 - No sign-in, no network calls, no analytics, no external scripts, fonts or images. Everything ships in this repository.
-- Starting levels assume someone who can do roughly 15 to 20 floor push-ups in a set. Do not make the defaults easier unless asked.
+- The app is for anyone, women and men, at any starting strength. A first visit asks "Where are you starting?" and sets every level from one of three presets (`START`, applied by `setStart()`; also under Plan, "Set starting levels"). The built-in defaults are the "Trained" preset: roughly 15 to 20 floor push-ups in a set. Do not make those defaults easier unless asked; change a preset instead. Keep wording and figures neutral.
 - No jumping moves unless the owner asks for them.
 - Never lose saved history or settings (see "Saved data").
 

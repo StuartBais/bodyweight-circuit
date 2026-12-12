@@ -33,6 +33,13 @@ async function session(browser, url, w, h){
   const tab = async v => { await p.click('#tab-' + v); await wait(100); };
   ok((await txt('#go')) === 'Start workout', 'opens on the start screen');
   ok(await p.evaluate(() => document.getElementById('cues').getBoundingClientRect().bottom <= document.getElementById('tabs').getBoundingClientRect().top), 'the tab bar does not cover the start screen buttons');
+  ok(await p.isVisible('#startBox'), 'a first visit asks where you are starting');
+  await p.click('#startBox [data-start="new"]'); await wait(100);
+  let s0 = (await store(STORE)).s;
+  ok(s0.lv.push === 'counter' && s0.lv.plank === 'knee' && s0.lv.pike === 'sofa' && s0.holds.a === 20 && !(await p.isVisible('#startBox')), 'New to strength training sets the easiest levels');
+  await tab('plan'); await p.click('#startBtn'); await wait(100); await p.click('#startBox [data-start="strong"]'); await wait(100);
+  s0 = (await store(STORE)).s;
+  ok(s0.lv.push === 'decline' && s0.lv.plank === 'forearm' && s0.holds.a === 40, 'Trained sets the standard levels');
   await tab('plan');
   ok(await p.isVisible('#list') && !(await p.isVisible('#stage')) && !(await p.isVisible('#opts')), 'Plan tab shows the exercise list on its own');
   await p.evaluate(() => scrollTo(0, 50)); await tab('timer'); await tab('plan');
