@@ -65,6 +65,7 @@ async function session(browser, url, w, h){
   // log each side separately
   await tap('#split'); await tap('#repMinus2');
   ok(!(await p.isHidden('#reps2')) && (await txt('#repUnit')) === 'left leg', 'L / R shows a counter for each side');
+  ok(await p.evaluate(() => { const r = i => document.getElementById(i).getBoundingClientRect(), a = r('repN'), b = r('repN2'), u = r('repUnit'); return Math.abs(a.left - b.left) < 3 && u.top >= a.bottom - 2 && r('repPlus').right <= r('stage').right; }), 'the two counters line up, each with its label under the number');
   await p.evaluate(() => scrollTo(0, 0));
   ok(await inView('#go') && await inView('#pause'), 'main button and Pause row still on screen with two counters');
   ok(await p.evaluate(() => document.getElementById('repPlus').getBoundingClientRect().right <= document.getElementById('go').getBoundingClientRect().right + 0.5), 'both counters fit the width');
@@ -121,6 +122,10 @@ async function session(browser, url, w, h){
   ok(/^Saved · \d+ reps$/.test(await txt('#detail')), 'the finish screen totals the reps: ' + (await txt('#detail')));
   await p.click('#feel button[data-f="3"]'); await wait(100);
   ok((await store(STORE)).h[0].feel === 3 && /felt hard/.test(await txt('#lastBody')), 'How did it feel is saved with the session');
+  ok(/suggested for next time|Same levels next time/.test(await txt('#cue')) && await inView('#toLog'), 'the finish screen says whether Log has changes: ' + (await txt('#cue')));
+  await tap('#toLog');
+  ok(await p.evaluate(() => document.body.dataset.view) === 'log' && await p.isVisible('#lastBody'), 'Open Log goes to the session');
+  await tab('timer');
   await tap('#cool');
   ok((await txt('#eyebrow')) === 'Cool-down · 1 of 4' && (await txt('#go')) === 'Next stretch' && await inView('#go'), 'Cool-down starts the first stretch');
   await tap('#go');
@@ -199,6 +204,11 @@ async function session(browser, url, w, h){
   ok((await store(STORE)).s.rounds === 2 && /easy week/.test(await txt('#detail')), 'an easy week sets 2 rounds');
   await p.click('#deloadB'); await wait(100);
   ok((await store(STORE)).s.rounds === 3 && !(await p.isVisible('#deload')), 'and ending it brings the rounds back');
+  await p.evaluate(k => { const d = JSON.parse(localStorage.getItem(k)); for(let i = 2; i < 5; i++) d.h.push(Object.assign({}, d.h[0], {ts:d.h[0].ts + i * 1000})); localStorage.setItem(k, JSON.stringify(d)); }, STORE);
+  await p.reload(); await p.clock.runFor(500); await tab('log');
+  ok(await p.$$eval('#stuck', n => n.length) === 1 && (await txt('#lastBody')).split('lower each rep').length === 2, 'the tip for no gain in four sessions is said once');
+  await p.evaluate(k => { const d = JSON.parse(localStorage.getItem(k)); d.h.length = 2; localStorage.setItem(k, JSON.stringify(d)); }, STORE);
+  await tab('timer');
   await p.evaluate(k => { const d = JSON.parse(localStorage.getItem(k)); d.h.pop(); delete d.s.deloadAt; localStorage.setItem(k, JSON.stringify(d)); }, STORE);
   await p.reload(); await p.clock.runFor(500);
   ok((await txt('#planT')) === 'Circuit A' && await p.$('#lv-squat') !== null, 'the circuit can be switched back by hand');
