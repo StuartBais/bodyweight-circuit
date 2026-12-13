@@ -74,7 +74,7 @@ Everything lives in one IIFE at the bottom of `src/index.html`.
 - Last session shows the newest session of each circuit. All sessions lists every session; tapping one opens it in place (`viewTs`), without advice if it is not the newest of its circuit. Edit reps and Delete session (tapped twice) work on whichever is shown.
 - `window.bwcCsv()` returns the history as CSV; it is the one global, there for the Backup section's spreadsheet button.
 - `render()` redraws the timer panel from state. `renderList()`, `renderWeek()`, `renderLast()`, `renderProg()` draw the sections below it. `renderLast()` calls `renderProg()`.
-- This week has no fixed days: it counts sessions against `S.days` (3 to 6 strength days) and walks, and says whether today is free for strength (not if you already have the week's number, or trained yesterday on a three-day week).
+- This week has no fixed days: it counts sessions against `S.days` (3 to 6 strength days) and walks, shown as meters with one pip per planned session or walk (`#goals`, built in `renderWeek()`), and says whether today is free for strength (not if you already have the week's number, or trained yesterday on a three-day week).
 - Progress shows, per exercise, the average reps per round for the last 12 sessions as bars (dark at the current level, faded at others) with the top target as a dashed line, and the same in words.
 - `advise()` holds the progression rule: reach the top of the rep range in every round, then move up one level. Under the bottom of the range in every round, it offers one level down. The plank goes 20, 30, 40 seconds, then up a level at 20; at the top level it goes to 60 seconds, then one more round. If reps fall by 30% or more from the first round to the last, it offers a longer rest. If one side was lower in two or more rounds, it says which. Four full sessions at a level with no gain in total reps marks the row ("No gain in four sessions."); the tip itself is written once under the session (`#stuck`), not on every row. After a session ended early, or for an exercise that was skipped, the advice comes from the last full session at the same level.
 
@@ -107,7 +107,10 @@ This code was checked in desktop Chrome, including with the network off, but wri
 
 ## Design rules
 
-- Colours and fonts are tokens in `:root` at the top of the source, with a dark set. Style through the tokens.
+- Colours and fonts are tokens in `:root` at the top of the source, with a dark set. Style through the tokens. The page colour `--bg` is also written in `build.py` (theme-color tags, manifest), `tools/splash.js` and `syncOpts()`: change all of them together, and redraw the start-up screens.
+- Outside the timer panel, content sits in white cards (`.card`, 20 px corners) on the tinted page, under one large title per view. Controls are filled with `--fill`, never outlined: buttons, the segmented choices (`.seg`, the chosen one in ink), selects, day cells. Inside the panel the same buttons are a tint of the panel's text colour. The one solid-ink button outside the panel is the advice action in Log (`#up-...`). Keep new parts in this language.
+- On a phone there is no header: the timer panel or the view title starts the page. The header with the name shows from 900 px wide.
+- The tab bar has an icon over a short label per tab; the open tab's icon sits in a pill. Icons are inline SVG paths in the page, drawn with strokes in the current colour.
 - The timer panel changes colour by phase: ready (ink), warm-up (mustard), work (vermilion), rest (teal). Phase colours are meaning, not decoration.
 - Display face: Sofia Sans Extra Condensed. Body: Schibsted Grotesk. Both bundled.
 - Words are short and literal. A button says what it does. Errors say what went wrong and what to do.

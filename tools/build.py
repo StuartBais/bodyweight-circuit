@@ -69,17 +69,20 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 # ---- backup and restore, service worker ----
 rep("</div>\n</main>", """<style>
 .bkrow{display:flex;flex-wrap:wrap;gap:8px}
-.bkrow button,.bkrow label{display:inline-flex;align-items:center;min-height:44px;padding:10px 14px;border-radius:10px;border:1.5px solid var(--ink);background:transparent;font-weight:700;font-size:.875rem;cursor:pointer}
+.bkrow button,.bkrow label{display:inline-flex;align-items:center;min-height:44px;padding:10px 14px;border-radius:12px;border:0;background:var(--fill);font-weight:700;font-size:.875rem;cursor:pointer}
 #bkfile:focus-visible+label{outline:3px solid currentColor;outline-offset:2px}
-#bklast{margin:0 0 10px;font-size:.875rem;font-weight:700}
-#bkmsg{margin:8px 0 0;font-size:.875rem;color:var(--muted);min-height:1.4em}
+#bklast{margin:0 0 12px;font-weight:700}
+#bkmsg{margin:8px 0 0;font-size:.875rem;color:var(--muted)}
+#bkmsg:empty{display:none}
 </style>
 <section class="blk" id="backup" data-v="settings">
   <h2>Backup</h2>
-  <p class="sub">Everything is stored on this device. Save a backup file now and then, and restore it here if you reinstall the app or change phones. The spreadsheet export is for reading your history elsewhere; it cannot be restored.</p>
-  <div class="bkrow"><button type="button" id="bksave">Save a backup</button><input class="sr" type="file" id="bkfile" accept="application/json,.json"><label for="bkfile">Restore from a backup</label><button type="button" id="bkcsv">Export as a spreadsheet</button></div>
+  <div class="card">
   <p id="bklast"></p>
+  <div class="bkrow"><button type="button" id="bksave">Save a backup</button><input class="sr" type="file" id="bkfile" accept="application/json,.json"><label for="bkfile">Restore from a backup</label><button type="button" id="bkcsv">Export as a spreadsheet</button></div>
   <p id="bkmsg" role="status"></p>
+  <p class="sub">Everything is stored on this device. Save a backup file now and then, and restore it here if you reinstall the app or change phones. The spreadsheet export is for reading your history elsewhere; it cannot be restored.</p>
+  </div>
 </section>
 
 </div>

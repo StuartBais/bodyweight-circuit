@@ -135,7 +135,7 @@ async function session(browser, url, w, h){
   ok(/1 session is not in a backup/.test(await txt('#bklast')), 'Backup shows what is not backed up');
   await tap('#go');
   ok((await txt('#go')) === 'Start workout', 'Back to start');
-  ok(/1 of 3 strength/.test(await txt('#weeknote')), 'This week counts the session');
+  ok(/1 of 3\s*strength/.test(await txt('#goals')) && await p.$$eval('#goals .s .pips i.on', n => n.length) === 1, 'This week counts the session');
 
   // circuits alternate; edit; walks; spreadsheet
   ok((await txt('#planT')) === 'Circuit B' && await p.$('#lv-hollow') !== null && (await store(STORE)).s.circ === 'b', 'after a full session the other circuit is up next');
@@ -153,11 +153,11 @@ async function session(browser, url, w, h){
   ok((await store(STORE)).h[0].note === 'left knee sore' && /left knee sore/.test(await txt('#lastBody')) && /left knee sore/.test(await p.evaluate(() => window.bwcCsv())), 'a note is saved, shown and exported');
   ok(await p.$$eval('#cal .cd', d => d.length) === 30 && await p.$$eval('#cal .sq.on', d => d.length) === 1, 'Month shows the session on its day');
   await tab('timer'); await p.click('#day-0'); await p.click('#day-0'); await wait(200);
-  ok(Object.values((await store(STORE)).w)[0] === 45 && /45 minutes/.test(await txt('#weeknote')), 'two taps on a day log a 45 minute walk');
+  ok(Object.values((await store(STORE)).w)[0] === 45 && /45 min/.test(await txt('#goals')), 'two taps on a day log a 45 minute walk');
   ok((await p.evaluate(() => window.bwcCsv())).split('\r\n').length === 7, 'spreadsheet export has a row per exercise');
   await tab('settings'); await p.click('#len-8 + label'); await p.click('#days-5 + label'); await wait(200);
   ok(await p.$$eval('#list select', s => s.length) === 8 && await p.$('#lv-push') !== null && /8 exercises/.test(await txt('#detail')), 'Exercises per round 8 adds two moves from the other circuit');
-  ok(/of 5 strength sessions/.test(await txt('#weeknote')) && /5 strength sessions a week/.test(await txt('#weeksub')), 'Strength days a week changes the weekly target');
+  ok(/of 5\s*strength/.test(await txt('#goals')) && await p.$$eval('#goals .s .pips i', n => n.length) === 5 && /5 strength sessions a week/.test(await txt('#weeksub')), 'Strength days a week changes the weekly target');
   await tab('timer'); await p.click('#go'); await wait(600); await tap('#go');
   ok(await p.evaluate(() => getComputedStyle(document.getElementById('tabs')).position) === 'static', 'during a session the tabs move under the timer');
   ok((await txt('#eyebrow')).endsWith('1 of 8') && await p.$$eval('#rail div:first-child i', c => c.length) === 8, 'a longer session runs with 8 moves a round');
@@ -173,7 +173,7 @@ async function session(browser, url, w, h){
   ok((await txt('#go')) === 'Resume' && (await txt('#eyebrow')) === 'Yoga · 1 of 12', 'yoga resumes after a reload');
   await tap('#go');
   for(let i = 0; i < 12 && (await txt('#go')) !== 'Back to start'; i++){ await p.clock.fastForward(61000); await wait(400); }
-  ok((await txt('#eyebrow')) === 'Yoga done' && Object.values((await store(STORE)).y || {})[0] >= 11 && /yoga on 1 day/.test(await txt('#weeknote')), 'finished yoga is marked in This week');
+  ok((await txt('#eyebrow')) === 'Yoga done' && Object.values((await store(STORE)).y || {})[0] >= 11 && /1\s*yoga day/.test(await txt('#goals')), 'finished yoga is marked in This week');
   await tap('#go');
   await tab('plan'); await p.click('#moves'); await p.selectOption('#mv-0', 'pike'); await wait(100);
   ok((await store(STORE)).s.custom.a[0] === 'pike' && await p.$('#mv-1') !== null && !(await p.$('#mv-5')), 'Change moves puts another move in a slot');
