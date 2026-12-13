@@ -214,6 +214,21 @@ async function session(browser, url, w, h){
   await p.reload(); await p.clock.runFor(500);
   ok((await txt('#planT')) === 'Circuit A' && await p.$('#lv-squat') !== null, 'the circuit can be switched back by hand');
 
+  // timer styles: full-screen colour and the plain panel
+  await tab('settings'); await p.click('#look-full + label'); await wait(100); await tab('timer');
+  await tap('#go'); await tap('#go'); await p.waitForTimeout(700);   /* real time: the colour fades in */
+  ok(await p.evaluate(() => document.documentElement.dataset.fill) === 'work' && await p.evaluate(() => getComputedStyle(document.documentElement).backgroundColor === getComputedStyle(document.getElementById('go')).color), 'Full style: a set turns the whole page the work colour');
+  await p.click('#split'); await wait(100);
+  ok(await inView('#pause') && await inView('#go') && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Full style: both counters, the main button and the Pause row are on screen');
+  if(h >= 760) ok(await p.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1) && await inView('#tabs'), 'Full style: a tall phone shows the whole session on one screen, tabs included');
+  await tab('plan');
+  ok(await p.evaluate(() => !document.documentElement.dataset.fill && getComputedStyle(document.body).backgroundColor !== getComputedStyle(document.getElementById('tabs')).backgroundColor), 'Full style: other tabs keep the normal page colour');
+  await tab('settings'); await p.click('#look-plain + label'); await wait(100); await tab('timer');
+  ok(await p.evaluate(() => { const st = getComputedStyle(document.getElementById('stage')), go = getComputedStyle(document.getElementById('go')), top = getComputedStyle(document.querySelector('#stage .top')); return !document.documentElement.dataset.fill && go.backgroundColor === top.backgroundColor && st.backgroundColor !== go.backgroundColor; }) && await inView('#pause'), 'Plain style: neutral panel, the phase colour on the band and the main button');
+  await tap('#end'); await tap('#end'); await tap('#go');
+  await tab('settings'); await p.click('#look-card + label'); await wait(100); await tab('timer');
+  ok((await store(STORE)).s.look === 'card' && (await store(STORE)).h.length === 1 && (await txt('#go')) === 'Start workout', 'back to the Card style, nothing saved from the try-out');
+
   // offline
   await ctx.setOffline(true); await p.reload(); await p.clock.runFor(500);
   ok((await txt('#go')) === 'Start workout' && (await txt('#lastBody')).includes('skipped'), 'loads offline with its saved data');

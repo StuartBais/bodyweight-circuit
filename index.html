@@ -109,7 +109,7 @@ body:not([data-view="timer"]) [data-v="timer"],body:not([data-view="plan"]) [dat
 <main class="wrap">
 
 <style>
-.stage{--sbg:var(--ready);--sfg:var(--on-ready);background:var(--sbg);color:var(--sfg);border-radius:26px;padding:22px 18px 18px;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden;min-width:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;transition:background-color .45s ease,color .45s ease}
+.stage{--sbg:var(--ready);--sfg:var(--on-ready);background:var(--sbg);color:var(--sfg);border-radius:26px;--pt:22px;padding:var(--pt) 18px 18px;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden;min-width:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;transition:background-color .45s ease,color .45s ease}
 .stage.warm{--sbg:var(--warm);--sfg:var(--on-warm)}
 .stage.work{--sbg:var(--work);--sfg:var(--on-work)}
 .stage.rest{--sbg:var(--rest);--sfg:var(--on-rest)}
@@ -170,12 +170,65 @@ body:not([data-view="timer"]) [data-v="timer"],body:not([data-view="plan"]) [dat
 .minor #cues{flex:0 1 auto;padding:8px 16px}
 .awake{position:absolute;top:8px;left:0;right:0;margin:0;text-align:center;font-size:.6875rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
 .awake[hidden]{display:none}
-.stage:has(#awake:not([hidden])){padding-top:28px}
+.stage:has(#awake:not([hidden])){--pt:28px}
 .minor #end.armed{background:var(--sfg);color:var(--sbg)}
 @media (min-height:721px){.show.duo .digits{font-size:clamp(4rem,25vw,7.5rem)}}
 .stage.fin .digits{font-size:clamp(4rem,21vw,6.25rem)}
 .stage.paused .show,.stage.paused .cue,.stage.paused .reps{opacity:.45}
-@media (max-height:720px){.stage{padding-top:18px;gap:8px}.awake{top:6px;font-size:.625rem}.stage h1{font-size:2.3rem}.show.solo .fig svg{height:96px}.cue{min-height:0}.reps button{width:48px;height:48px}.reps output{font-size:3rem}.rc{gap:2px}.reps span{font-size:.6875rem}.stage:has(#reps2:not([hidden])) .cue{display:none}.stage:has(#reps2:not([hidden])) h1{font-size:2rem}}
+@media (max-height:720px){.stage{--pt:18px;gap:8px}.awake{top:6px;font-size:.625rem}.stage h1{font-size:2.3rem}.show.solo .fig svg{height:96px}.cue{min-height:0}.reps button{width:48px;height:48px}.reps output{font-size:3rem}.rc{gap:2px}.reps span{font-size:.6875rem}.stage:has(#reps2:not([hidden])) .cue{display:none}.stage:has(#reps2:not([hidden])) h1{font-size:2rem}}
+/* ---- timer styles (Settings, Look): "card" is the default above; "full" and "plain" restyle the panel only ---- */
+/* plain: a neutral panel; the phase colour is a band across the top and the main button */
+:root[data-look="plain"] .stage{--sbg:var(--surface);--sfg:var(--ink);--pc:var(--ink);--on-pc:var(--surface)}
+:root[data-look="plain"] .stage.warm{--pc:var(--warm);--on-pc:var(--on-warm)}
+:root[data-look="plain"] .stage.work{--pc:var(--work);--on-pc:var(--on-work)}
+:root[data-look="plain"] .stage.rest{--pc:var(--rest);--on-pc:var(--on-rest)}
+:root[data-look="plain"] .top{margin:calc(-1 * var(--pt)) -18px 4px;padding:var(--pt) 18px 12px;background:var(--pc);color:var(--on-pc);transition:background-color .45s ease,color .45s ease}
+:root[data-look="plain"] .awake{color:var(--on-pc)}
+:root[data-look="plain"] .bar{background:color-mix(in srgb,var(--on-pc) 25%,transparent)}
+:root[data-look="plain"] .bar i{background:var(--on-pc)}
+:root[data-look="plain"] .primary{background:var(--pc);color:var(--on-pc)}
+:root[data-look="plain"] .lvl button,:root[data-look="plain"] .minor button,:root[data-look="plain"] .reps button{background:var(--fill)}
+:root[data-look="plain"] .lvl #skipx.armed,:root[data-look="plain"] #feel button.on,:root[data-look="plain"] .minor #end.armed{background:var(--ink);color:var(--surface)}
+/* full: on a phone, a session takes the whole screen in the phase colour, with the numbers larger and the buttons at the bottom */
+html[data-look="full"]{height:100%}
+@media (max-width:899px){
+  :root[data-look="full"][data-fill]{transition:background-color .45s ease}
+  :root[data-look="full"][data-fill="warm"]{background:var(--warm);--pfg:var(--on-warm)}
+  :root[data-look="full"][data-fill="work"]{background:var(--work);--pfg:var(--on-work)}
+  :root[data-look="full"][data-fill="rest"]{background:var(--rest);--pfg:var(--on-rest)}
+  :root[data-look="full"][data-fill] body{min-height:100%;display:flex;flex-direction:column;background:transparent}
+  :root[data-look="full"][data-fill] .hdr{width:100%;color:var(--pfg);padding-left:20px;padding-right:20px}
+  :root[data-look="full"][data-fill] .wrap{flex:1 1 auto;width:100%;padding:0;gap:0;grid-template-rows:minmax(0,1fr)}
+  :root[data-look="full"][data-fill] .side{display:none}
+  :root[data-look="full"][data-fill] .stage{border-radius:0;background:transparent;--pt:10px;padding:var(--pt) 20px 10px}
+  :root[data-look="full"][data-fill] .stage:has(#awake:not([hidden])){--pt:26px}
+  :root[data-look="full"][data-fill] .bar{display:none}
+  :root[data-look="full"][data-fill] .show{flex:1 1 auto;align-content:center}
+  :root[data-look="full"][data-fill] .tabs{padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+  :root[data-look="full"][data-fill] .tabs button{color:color-mix(in srgb,var(--pfg) 70%,transparent)}
+  :root[data-look="full"][data-fill] .tabs button[aria-current="page"]{color:var(--pfg)}
+  :root[data-look="full"][data-fill] .tabs button[aria-current="page"] svg{background:color-mix(in srgb,var(--pfg) 16%,transparent)}
+  :root[data-look="full"][data-fill] .tabs button.live::after{display:none}
+}
+@media (max-width:899px) and (min-height:760px){   /* room to spare: figure above, numbers as large as the width allows */
+  :root[data-look="full"][data-fill] body{height:100%}   /* the page is exactly one screen: the figure takes whatever height is left over */
+  :root[data-look="full"][data-fill] .wrap,:root[data-look="full"][data-fill] .stage{min-height:0}
+  :root[data-look="full"][data-fill] .stage{gap:14px}
+  :root[data-look="full"][data-fill] .stage h1{font-size:clamp(3rem,15vw,4.5rem)}
+  :root[data-look="full"][data-fill] .show{flex:1 1 0;min-height:0}
+  :root[data-look="full"][data-fill] .show.duo{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:8px}
+  :root[data-look="full"][data-fill] .show.solo{grid-template-rows:minmax(0,1fr)}
+  :root[data-look="full"][data-fill] .show.duo .fig,:root[data-look="full"][data-fill] .show.solo .fig{order:-1;width:100%;height:100%;min-height:0;display:flex;justify-content:center;align-items:flex-end}
+  :root[data-look="full"][data-fill] .show.duo .fig svg,:root[data-look="full"][data-fill] .show.solo .fig svg{width:auto;height:100%;max-height:240px;max-width:100%}
+  :root[data-look="full"][data-fill] .show.duo .digits,:root[data-look="full"][data-fill] .show.nums .digits{font-size:clamp(7rem,40vw,12rem);justify-content:center;margin-left:0}
+  :root[data-look="full"][data-fill] .show.nums{justify-items:center}
+  :root[data-look="full"][data-fill] .settime{font-size:2.25rem}
+  :root[data-look="full"][data-fill] .reps output{font-size:5.25rem}
+  :root[data-look="full"][data-fill] .reps button{width:68px;height:68px;border-radius:20px}
+  :root[data-look="full"][data-fill] .primary{min-height:74px;border-radius:22px;font-size:clamp(1.6rem,7vw,2rem)}
+  :root[data-look="full"][data-fill] .minor button{min-height:52px}
+  :root[data-look="full"][data-fill] .cue{font-size:1.0625rem}
+}
 </style>
 <section class="stage" id="stage" data-v="timer" aria-label="Timer">
   <div class="bar"><i id="bar"></i></div>
@@ -382,6 +435,12 @@ body:not([data-view="timer"]) [data-v="timer"],body:not([data-view="plan"]) [dat
   <p class="tg" id="soundMsg" role="status"></p>
   </div>
   <div class="card"><p class="grp">Look</p>
+  <div class="opt" id="lookopt"><span id="l-look">Timer style<small>Card, full-screen colour, or a plain panel</small></span>
+    <div class="seg" role="radiogroup" aria-labelledby="l-look">
+      <input type="radio" name="look" id="look-card" value="card" checked><label for="look-card">Card</label>
+      <input type="radio" name="look" id="look-full" value="full"><label for="look-full">Full</label>
+      <input type="radio" name="look" id="look-plain" value="plain"><label for="look-plain">Plain</label>
+    </div></div>
   <div class="opt" id="themeopt"><span id="l-theme">Colours<small>Auto follows the phone</small></span>
     <div class="seg" role="radiogroup" aria-labelledby="l-theme">
       <input type="radio" name="theme" id="theme-auto" value="auto" checked><label for="theme-auto">Auto</label>
@@ -855,6 +914,7 @@ function sanitize(){
   if(![60,75,90].includes(S.rest)) S.rest = 60;
   if(!['voice','beeps','off'].includes(S.cues)) S.cues = 'beeps';
   if(!['auto','light','dark'].includes(S.theme)) S.theme = 'auto';
+  if(!['card','full','plain'].includes(S.look)) S.look = 'card';
 }
 function load(){
   try{
@@ -899,6 +959,14 @@ const mmss = s => { s = Math.max(0, Math.floor(s) || 0); return Math.floor(s / 6
 const dkey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 
 function changed(){ S.holds[S.circ] = S.hold; save(); }
+function fill(){   /* the "full" timer style: say which phase colour takes the whole page, and give the status bar the same colour */
+  const root = document.documentElement, st = $('stage');
+  const ph = run && S.look === 'full' && document.body.dataset.view === 'timer' ? ['warm', 'work', 'rest'].find(c => st.classList.contains(c)) || '' : '';
+  if(ph) root.dataset.fill = ph; else delete root.dataset.fill;
+  const wide = window.matchMedia && window.matchMedia('(min-width:900px)').matches;
+  const col = ph && !wide ? getComputedStyle(root).getPropertyValue('--' + ph).trim() : '';
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => { if(!m.dataset.auto) m.dataset.auto = m.content; const c = col || (S.theme === 'light' ? '#ECEFF2' : S.theme === 'dark' ? '#0D151C' : m.dataset.auto); if(m.content !== c) m.content = c; });
+}
 function setCirc(c){ S.holds[S.circ] = S.hold; S.circ = c === 'b' ? 'b' : 'a'; S.hold = S.holds[S.circ]; EX = plan(S.circ, S.len); }
 const holdOf = e => circOf(e) === S.circ ? S.hold : S.holds[circOf(e)];
 function setHold(e, v){ S.holds[circOf(e)] = v; if(circOf(e) === S.circ) S.hold = v; }
@@ -1301,6 +1369,7 @@ function render(){
   $('stage').className = 'stage' + (phase ? ' ' + phase : '') + (run && run.pa !== null ? ' paused' : '') + (fin && !run ? ' fin' : '') + (t0 < stepUntil ? ' stepin' : '') + (t0 < flashUntil ? ' flash' : '') + (t0 < celeUntil && !run ? ' cele' : '');
   $('startBox').hidden = !!run || !(startShow || (!S.start && !H.length));
   document.body.classList.toggle('running', !!run); $('tab-timer').classList.toggle('live', !!run);
+  fill();
   const fh = !run && fin && fin.saved ? H.find(h => h.ts === fin.ts) : null;
   $('feel').hidden = !fh; if(fh) $('feel').querySelectorAll('button').forEach(b => b.classList.toggle('on', Number(b.dataset.f) === fh.feel));
   $('rail').hidden = !!(run && run.yoga) || !!(fin && fin.yoga && !run); $('yoga').hidden = !!run || !!fin;
@@ -1392,7 +1461,8 @@ function syncOpts(){
   $('planT').textContent = 'Circuit ' + S.circ.toUpperCase(); $('l-hold').firstChild.nodeValue = EX.find(e => e.timed).name + ' hold';
   ['circ', 'alt', 'len', 'days', 'rounds', 'rest', 'restUp', 'warm', 'autoCool', 'tempo', 'hold', 'cues'].forEach(k => { const v = k === 'cues' && S.cues === 'voice' && !voiceOK() ? 'beeps' : S[k]; const r = $(k + '-' + v); if(r) r.checked = true; });
   $('theme-' + S.theme).checked = true; if(S.theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = S.theme;
-  document.querySelectorAll('meta[name="theme-color"]').forEach(m => { if(!m.dataset.auto) m.dataset.auto = m.content; m.content = S.theme === 'light' ? '#ECEFF2' : S.theme === 'dark' ? '#0D151C' : m.dataset.auto; });
+  $('look-' + S.look).checked = true; document.documentElement.dataset.look = S.look;
+  fill();
   const ok = voiceOK(); $('cues-voice').hidden = !ok; $('cues-voice-l').hidden = !ok;
 }
 const mondayOf = ts => { const d = new Date(ts); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)); };
@@ -1698,6 +1768,7 @@ $('go').addEventListener('click', () => {
 $('pause').addEventListener('click', togglePause);
 $('toLog').addEventListener('click', () => { if(run || now() - lastStep < 400) return; viewTs = 0; renderLast(); setView('log'); window.scrollTo(0, 0); });
 $('cool').addEventListener('click', () => { if(!run && fin && now() - lastStep >= 400){ const keep = fin; startCool(); run.after = keep; stash(); render(); } });
+$('lookopt').addEventListener('change', ev => { const t = ev.target; if(t && t.name === 'look'){ S.look = t.value; changed(); syncOpts(); render(); } });
 $('themeopt').addEventListener('change', ev => { const t = ev.target; if(t && t.name === 'theme'){ S.theme = t.value; changed(); syncOpts(); } });
 $('testSound').addEventListener('click', () => {
   if(S.cues === 'off'){ $('soundMsg').textContent = 'Cues are off. Pick Beeps or Voice first.'; return; }
@@ -1728,7 +1799,7 @@ function setView(v){
   const was = document.body.dataset.view;
   if(was === v){ window.scrollTo(0, 0); return; }   /* tapping the open tab goes to its top */
   viewY[was] = window.scrollY;
-  document.body.dataset.view = v;
+  document.body.dataset.view = v; fill();
   document.body.classList.remove('vin'); void document.body.offsetWidth; document.body.classList.add('vin');
   $('tabs').querySelectorAll('button').forEach(b => { if(b.dataset.to === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   window.scrollTo(0, v === 'timer' ? 0 : viewY[v] || 0);
