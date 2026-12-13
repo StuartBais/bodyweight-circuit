@@ -46,6 +46,7 @@ async function session(browser, url, w, h){
   ok(await p.evaluate(() => scrollY) === 50, 'a tab keeps its scroll position');
   await tab('timer');
   ok(await p.isVisible('#stage') && await p.isVisible('#days') && !(await p.isVisible('#list')), 'Timer tab shows the timer and the week');
+  ok(await p.$eval('#stage', e => e.getBoundingClientRect().top) >= 36 && await p.evaluate(() => getComputedStyle(document.getElementById('tabs')).backdropFilter) === 'none', 'the panel starts clear of the status bar strip, and nothing in the page is blurred');
   ok(await p.$$eval('#list select', s => s.length) === 6, 'six level pickers');
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
 

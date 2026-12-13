@@ -109,7 +109,7 @@ This code was checked in desktop Chrome, including with the network off, but wri
 
 - Colours and fonts are tokens in `:root` at the top of the source, with a dark set. Style through the tokens. The page colour `--bg` is also written in `build.py` (theme-color tags, manifest), `tools/splash.js` and `syncOpts()`: change all of them together, and redraw the start-up screens.
 - Outside the timer panel, content sits in white cards (`.card`, 20 px corners) on the tinted page, under one large title per view. Controls are filled with `--fill`, never outlined: buttons, the segmented choices (`.seg`, the chosen one in ink), selects, day cells. Inside the panel the same buttons are a tint of the panel's text colour. The one solid-ink button outside the panel is the advice action in Log (`#up-...`). Keep new parts in this language.
-- On a phone there is no header: the timer panel or the view title starts the page. The header with the name shows from 900 px wide.
+- iOS 26 blurs whatever sits right under the status bar of a home-screen app, so the timer panel must not start at the very top: on a phone the Timer view keeps the header with the name above it, and the other views start with their title. From 900 px wide the header always shows. Do not use `backdrop-filter` anywhere: the owner found blur bad on the phone, so the tab bar is solid.
 - The tab bar has an icon over a short label per tab; the open tab's icon sits in a pill. Icons are inline SVG paths in the page, drawn with strokes in the current colour.
 - The timer panel changes colour by phase: ready (ink), warm-up (mustard), work (vermilion), rest (teal). Phase colours are meaning, not decoration.
 - Display face: Sofia Sans Extra Condensed. Body: Schibsted Grotesk. Both bundled.

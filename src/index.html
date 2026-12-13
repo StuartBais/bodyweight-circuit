@@ -15,6 +15,7 @@
 :root[data-theme="dark"]{color-scheme:dark; --bg:#0D151C; --surface:#16212B; --fill:#243340; --ink:#E8EDF1; --muted:#93A3B0; --line:#25333F; --ready:#22313E; --rest:#12767C}
 *{box-sizing:border-box}
 html,body{margin:0}
+html{background:var(--bg)}
 html{touch-action:manipulation;overscroll-behavior-y:none}
 body{background:var(--bg);color:var(--ink);font:400 1rem/1.45 var(--body);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 button,select,input{font:inherit;color:inherit}
@@ -41,24 +42,26 @@ body.vin .side>[data-v],body.vin footer{animation:vin .2s ease-out}
 <body data-view="timer">
 
 <style>
-.hdr{display:none;align-items:center;gap:12px;max-width:1080px;margin:0 auto;padding:16px 16px 0}
+.hdr{display:flex;align-items:center;gap:12px;max-width:1080px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 16px 0}
+body:not([data-view="timer"]) .hdr{display:none}   /* iOS 26 blurs whatever sits right under the status bar: on the Timer view the name takes that strip, so the panel's edge stays sharp */
 .brand{font:800 1.5rem/1 var(--display);letter-spacing:.04em;text-transform:uppercase;margin-right:auto}
-.wrap{display:grid;gap:20px;max-width:1080px;margin:0 auto;padding:14px 12px 104px}
+.wrap{display:grid;gap:20px;max-width:1080px;margin:0 auto;padding:12px 12px 104px}
+body:not([data-view="timer"]) .wrap{padding-top:max(14px,env(safe-area-inset-top))}
 body:not([data-view="timer"]) [data-v="timer"],body:not([data-view="plan"]) [data-v="plan"],body:not([data-view="log"]) [data-v="log"],body:not([data-view="progress"]) [data-v="progress"],body:not([data-view="settings"]) [data-v="settings"]{display:none}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;gap:2px;background:color-mix(in srgb,var(--surface) 88%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;gap:2px;background:var(--surface);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 .tabs button{flex:1 1 0;min-width:0;max-width:150px;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;border:0;background:transparent;color:var(--muted);font:700 .6875rem/1.1 var(--body);letter-spacing:.01em;position:relative}
 .tabs svg{box-sizing:border-box;width:56px;height:30px;padding:3px 16px;border-radius:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transition:background-color .15s ease-out}
 .tabs button[aria-current="page"]{color:var(--ink)}
 .tabs button[aria-current="page"] svg{background:var(--fill);stroke-width:2.3}
 .tabs button.live::after{content:"";position:absolute;top:5px;left:calc(50% + 9px);width:9px;height:9px;border-radius:50%;background:var(--work);box-shadow:0 0 0 2px var(--surface)}
 @media (max-width:899px){   /* during a session the timer has the whole screen: the tabs sit under it */
-  body.running[data-view="timer"] .tabs{position:static;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border-top:0;padding-bottom:6px}
+  body.running[data-view="timer"] .tabs{position:static;background:transparent;border-top:0;padding-bottom:6px}
   body.running[data-view="timer"] .tabs button[aria-current="page"] svg{background:var(--surface)}
   body.running[data-view="timer"] .tabs button.live::after{box-shadow:none}
   body.running[data-view="timer"] .wrap{padding-bottom:2px}
   body.running #week{display:none}
 }
-@media (min-width:900px){.hdr{display:flex}.wrap{grid-template-columns:minmax(380px,460px) 1fr;gap:40px;align-items:start;padding:16px 16px 104px}.stage{position:sticky;top:16px}#stage{display:flex!important}}
+@media (min-width:900px){body:not([data-view="timer"]) .hdr{display:flex}.wrap,body:not([data-view="timer"]) .wrap{grid-template-columns:minmax(380px,460px) 1fr;gap:40px;align-items:start;padding:16px 16px 104px}.stage{position:sticky;top:16px}#stage{display:flex!important}}
 </style>
 <header class="hdr"><span class="brand">Bodyweight circuit</span></header>
 
