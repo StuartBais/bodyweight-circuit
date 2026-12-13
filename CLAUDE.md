@@ -42,7 +42,7 @@ What that means for every change:
 
 `build.py` makes exact-text replacements and stops with an error if the text it expects is missing. If you change any of these in the source, update `build.py` in the same commit: the viewport meta tag, the `<title>` line, the closing `</div>\n</main>` and `</body>`. The build adds the font faces, the home-screen tags and start-up screen links, the Backup section and the service worker registration.
 
-The service worker's cache name is a hash of the built assets, so every rebuild that changes anything produces a new cache. The app shows an update on the **second** launch after a deploy (first launch fetches it in the background). Tell the owner that when you ship something. The worker fetches past the browser's HTTP cache (`cache:'reload'` at install, `no-cache` for the page), because GitHub Pages serves files with a 10-minute cache and a new worker would otherwise precache the old page. An app left open also asks for an update when it comes back into view, at most once an hour.
+The service worker's cache name is a hash of the built assets, so every rebuild that changes anything produces a new cache. iOS resumes a home-screen app instead of loading it again, so the page picks an update up by itself (the registration script in `build.py`): it asks for a new worker when the app comes back into view (at most every 10 minutes), and when a new worker takes over it reloads the page, but only when nothing is in progress (no session or `bwct.run`, not on the finish screen, not while editing). Otherwise it waits and tries again every 20 seconds and on the next return to the app. So an update shows within a few seconds of opening the app, or on the next open. A phone still on a build from before this (December 2026) must be closed in the app switcher and opened twice. The worker fetches past the browser's HTTP cache (`cache:'reload'` at install, `no-cache` for the page), because GitHub Pages serves files with a 10-minute cache and a new worker would otherwise precache the old page.
 
 ## How the source page is organised
 
@@ -109,7 +109,7 @@ This code was checked in desktop Chrome, including with the network off, but wri
 
 - Colours and fonts are tokens in `:root` at the top of the source, with a dark set. Style through the tokens. The page colour `--bg` is also written in `build.py` (theme-color tags, manifest), `tools/splash.js` and `syncOpts()`: change all of them together, and redraw the start-up screens.
 - Outside the timer panel, content sits in white cards (`.card`, 20 px corners) on the tinted page, under one large title per view. Controls are filled with `--fill`, never outlined: buttons, the segmented choices (`.seg`, the chosen one in ink), selects, day cells. Inside the panel the same buttons are a tint of the panel's text colour. The one solid-ink button outside the panel is the advice action in Log (`#up-...`). Keep new parts in this language.
-- iOS 26 blurs whatever sits right under the status bar of a home-screen app, so the timer panel must not start at the very top: on a phone the Timer view keeps the header with the name above it, and the other views start with their title. From 900 px wide the header always shows. Do not use `backdrop-filter` anywhere: the owner found blur bad on the phone, so the tab bar is solid.
+- iOS 26 blurs the top 40 px or so of a home-screen app, text included (the owner's screenshot showed the app name itself blurred). So on a phone the first 48 px of every view stay empty: `.hdr` is a blank 36 px strip of page colour (phase colour in the `full` style) and `.wrap` adds 12 px. Never put text, an icon or a panel edge in that strip. The name in the header shows only from 900 px wide. Do not use `backdrop-filter` anywhere: the owner found blur bad on the phone, so the tab bar is solid.
 - The tab bar has an icon over a short label per tab; the open tab's icon sits in a pill. Icons are inline SVG paths in the page, drawn with strokes in the current colour.
 - The timer panel changes colour by phase: ready (ink), warm-up (mustard), work (vermilion), rest (teal). Phase colours are meaning, not decoration.
 - Display face: Sofia Sans Extra Condensed. Body: Schibsted Grotesk. Both bundled.
@@ -122,7 +122,7 @@ This code was checked in desktop Chrome, including with the network off, but wri
 
 ## Checking a change
 
-Before pushing, run `node tools/check.js` after the build. It drives a full session at 390 x 844 and 375 x 647 (double taps, per-side reps, Easier and Harder, pause, skip, reload across midnight, finish, the swap to circuit B, the tabs, the finish summary, the cool-down, opening an old session, editing, notes, the month, walks, export, yoga, own moves, the short warm-up, Swap, the easy week, the Full and Plain timer styles, offline, delete) and must end with "all passed". Add a check there when you fix a bug. It cannot judge how things look, so also do this by hand:
+Before pushing, run `node tools/check.js` after the build. It drives a full session at 390 x 844 and 375 x 647 (double taps, per-side reps, Easier and Harder, pause, skip, reload across midnight, finish, the swap to circuit B, the tabs, the finish summary, the cool-down, opening an old session, editing, notes, the month, walks, export, yoga, own moves, the short warm-up, Swap, the easy week, the Full and Plain timer styles, offline, delete, and an update arriving while the app is open) and must end with "all passed". Add a check there when you fix a bug. It cannot judge how things look, so also do this by hand:
 
 1. `python3 -m http.server 8000` in the repository root, open `http://localhost:8000/` at phone width (390 px).
 2. Start a session, skip the warm-up, log a set, let a rest count down, use Easier and Harder, finish. Confirm "Last session" shows it and no console errors appear.
@@ -132,4 +132,4 @@ Before pushing, run `node tools/check.js` after the build. It drives a full sess
 
 ## Talking to the owner
 
-He reads on a phone and wants the result, not the process. Lead with what changed, keep it short, and name anything he needs to do (usually: open the app twice to pick up the update).
+He reads on a phone and wants the result, not the process. Lead with what changed, keep it short, and name anything he needs to do (usually nothing: the app reloads itself with the update a few seconds after it is opened).

@@ -148,10 +148,19 @@ rep("</body>", """<script>
     }catch(err){ msg('That file is not a backup from this app. Choose the .json file you saved here.'); ev.target.value = ''; }
   });
   if('serviceWorker' in navigator) window.addEventListener('load', () => {
+    /* iOS resumes a home-screen app instead of loading it again, so the page has to pick an update up by itself:
+       look for one whenever the app comes back into view, and reload once the new worker has taken over and nothing is in progress */
+    const had = !!navigator.serviceWorker.controller; let fresh = false;
+    const idle = () => { try{ if(localStorage.getItem('bwct.run')) return false; }catch(err){} const st = document.getElementById('stage'), a = document.activeElement;
+      return !document.body.classList.contains('running') && !(st && st.classList.contains('fin')) && !document.querySelector('.edin') && !(a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)); };
+    const apply = () => { if(fresh && idle()){ fresh = false; location.reload(); } };
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if(had){ fresh = true; apply(); } });   /* not on the very first install */
+    setInterval(apply, 20000);
     navigator.serviceWorker.register('sw.js').then(reg => {
-      let asked = Date.now();   /* an app left open is never relaunched, so look for an update when it comes back into view */
+      let asked = Date.now();
       document.addEventListener('visibilitychange', () => {
-        if(document.hidden || Date.now() - asked < 3600000) return;
+        apply();
+        if(document.hidden || Date.now() - asked < 600000) return;
         asked = Date.now(); reg.update().catch(() => {});
       });
     }).catch(() => {});

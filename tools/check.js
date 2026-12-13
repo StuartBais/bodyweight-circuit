@@ -10,10 +10,15 @@ const { chromium } = require('playwright');
 
 const ROOT = path.resolve(__dirname, '..');
 const TYPES = { '.html':'text/html', '.js':'text/javascript', '.webmanifest':'application/manifest+json', '.png':'image/png', '.woff2':'font/woff2' };
+let deploy = 0;   /* above 0, the server hands out a newer build: another cache name, and a mark on the page */
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]); if(p.endsWith('/')) p += 'index.html';
   const f = path.join(ROOT, p);
   if(!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()){ res.writeHead(404); res.end('not found'); return; }
+  if(deploy && /^\/(sw\.js|index\.html)$/.test(p)){
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] });
+    res.end(fs.readFileSync(f, 'utf8').replace("const CACHE = 'bwc-", "const CACHE = 'bwc-d" + deploy + '-').replace('<html ', '<html data-deploy="' + deploy + '" ')); return;
+  }
   res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
 });
 
@@ -46,8 +51,10 @@ async function session(browser, url, w, h){
   ok(await p.evaluate(() => scrollY) === 50, 'a tab keeps its scroll position');
   await tab('timer');
   ok(await p.isVisible('#stage') && await p.isVisible('#days') && !(await p.isVisible('#list')), 'Timer tab shows the timer and the week');
-  ok(await p.$eval('#stage', e => e.getBoundingClientRect().top) >= 36 && await p.evaluate(() => getComputedStyle(document.getElementById('tabs')).backdropFilter) === 'none', 'the panel starts clear of the status bar strip, and nothing in the page is blurred');
+  ok(await p.$eval('#stage', e => e.getBoundingClientRect().top) >= 48 && !(await p.isVisible('.brand')) && await p.evaluate(() => getComputedStyle(document.getElementById('tabs')).backdropFilter) === 'none', 'the top 48 px that iOS blurs stay empty on the Timer view, and nothing in the page is blurred');
   ok(await p.$$eval('#list select', s => s.length) === 6, 'six level pickers');
+  for(const v of ['plan', 'log', 'progress', 'settings']){ await tab(v); await p.evaluate(() => scrollTo(0, 0)); ok(await p.evaluate(v => [...document.querySelectorAll('[data-v="' + v + '"] h2')].filter(e => e.offsetParent)[0].getBoundingClientRect().top, v) >= 48, v + ' starts under the strip iOS blurs'); }
+  await tab('timer');
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
 
   await p.click('#go'); await p.click('#go'); await wait(600);
@@ -244,11 +251,35 @@ async function session(browser, url, w, h){
   await ctx.close();
 }
 
+/* A new build is picked up by an app that is never relaunched: the page reloads itself, but not in the middle of a session. */
+async function update(browser, url){
+  console.log('\nupdate');
+  const ctx = await browser.newContext({ viewport:{ width:390, height:844 } }), p = await ctx.newPage();
+  const mark = () => p.evaluate(() => document.documentElement.dataset.deploy || '0').catch(() => 'loading');
+  const until = async (want, ms) => { for(let t = 0; t < ms; t += 250){ if(await mark() === want) return true; await p.waitForTimeout(250); } return false; };
+  const ask = () => p.evaluate(() => navigator.serviceWorker.getRegistration().then(r => r.update()));
+  await p.goto(url); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(500);
+  await p.reload(); await p.waitForTimeout(500);
+  ok(await p.evaluate(() => !!navigator.serviceWorker.controller) && await mark() === '0', 'the app runs from its offline copy');
+  deploy = 1; await ask();
+  ok(await until('1', 8000), 'a new build reloads the open app by itself');
+  await p.waitForTimeout(500);
+  if(await p.isVisible('#startBox')) await p.click('#startBox [data-start="strong"]');
+  await p.click('#go'); await p.waitForTimeout(300);
+  deploy = 2; await ask(); await p.waitForTimeout(4000);
+  ok(await mark() === '1' && await p.evaluate(() => document.body.classList.contains('running')), 'a new build does not reload the app during a session');
+  await p.click('#end'); await p.waitForTimeout(700); await p.click('#end'); await p.waitForTimeout(700);
+  if(await p.evaluate(() => document.getElementById('stage').classList.contains('fin'))) await p.click('#go');
+  await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  ok(await until('2', 8000), 'it reloads once the session has ended');
+  deploy = 0; await ctx.close();
+}
+
 const STORE = 'bwct.v2';
 server.listen(0, async () => {
   const url = `http://localhost:${server.address().port}/`;
   const browser = await chromium.launch();
-  try{ await session(browser, url, 390, 844); await session(browser, url, 375, 647); }
+  try{ await session(browser, url, 390, 844); await session(browser, url, 375, 647); await update(browser, url); }
   catch(err){ failed++; console.log('  FAIL crashed: ' + err.message); }
   await browser.close(); server.close();
   console.log(failed ? `\n${failed} failed` : '\nall passed');
