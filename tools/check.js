@@ -160,8 +160,21 @@ async function session(browser, url, w, h){
   ok((await store(STORE)).h[0].reps.squat[0] === 11 && /11 · /.test(await txt('#lastBody')), 'Edit reps changes a saved number');
   ok((await store(STORE)).h[0].note === 'left knee sore' && /left knee sore/.test(await txt('#lastBody')) && /left knee sore/.test(await p.evaluate(() => window.bwcCsv())), 'a note is saved, shown and exported');
   ok(await p.$$eval('#cal .cd', d => d.length) === 30 && await p.$$eval('#cal .sq.on', d => d.length) === 1, 'Month shows the session on its day');
-  await tab('timer'); await p.click('#day-0'); await p.click('#day-0'); await wait(200);
-  ok(Object.values((await store(STORE)).w)[0] === 45 && /45 min/.test(await txt('#goals')), 'two taps on a day log a 45 minute walk');
+  await tab('timer');
+  ok((await txt('#walkT')) === 'Walk today' && await p.isChecked('#walk-0') && await p.$$eval('#days .day[aria-pressed="true"]', d => d.length === 1 && d[0].classList.contains('today')), 'the walk choice opens on today, set to None');
+  ok(await p.$$eval('#walkopt label', ls => ls.every(l => { const r = l.getBoundingClientRect(); return r.height >= 44 && r.width >= 44 && l.scrollWidth <= l.clientWidth; })), 'the walk choices are full-size buttons with their words in full');
+  await p.click('#walk-30 + label'); await wait(200);
+  { const w = (await store(STORE)).w, k = await p.evaluate(() => { const t = new Date(), z = n => String(n).padStart(2, '0'); return t.getFullYear() + '-' + z(t.getMonth() + 1) + '-' + z(t.getDate()); });
+    ok(w[k] === 30 && /30 min/.test(await txt('#goals')) && await p.isChecked('#walk-30') && (await txt('#days .today .wm')).startsWith('30'), 'one tap on 30 min logs a walk today'); }
+  await p.click('#walk-0 + label'); await wait(200);
+  ok(Object.keys((await store(STORE)).w).length === 0 && await p.isChecked('#walk-0'), 'None takes the walk away');
+  { const other = await p.evaluate(() => document.getElementById('day-0').classList.contains('today') ? 1 : 0);
+    await p.click('#day-' + other); await wait(100);
+    ok(/^Walk on (Mon|Tue) \d+$/.test(await txt('#walkT')) && Object.keys((await store(STORE)).w).length === 0 && await p.getAttribute('#day-' + other, 'aria-pressed') === 'true', 'tapping another day picks it and logs nothing: ' + (await txt('#walkT')));
+    await p.click('#walk-45 + label'); await wait(200);
+    ok(Object.values((await store(STORE)).w)[0] === 45 && /45 min/.test(await txt('#goals')) && (await txt('#day-' + other + ' .wm')).startsWith('45'), 'then 45 min logs the walk on that day');
+    await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await wait(100);
+    ok((await txt('#walkT')) === 'Walk today' && await p.isChecked('#walk-0'), 'back in the app, the walk choice is for today again'); }
   ok((await p.evaluate(() => window.bwcCsv())).split('\r\n').length === 7, 'spreadsheet export has a row per exercise');
   await tab('settings'); await p.click('#len-8 + label'); await p.click('#days-5 + label'); await wait(200);
   ok(await p.$$eval('#list select', s => s.length) === 8 && await p.$('#lv-push') !== null && /8 exercises/.test(await txt('#detail')), 'Exercises per round 8 adds two moves from the other circuit');

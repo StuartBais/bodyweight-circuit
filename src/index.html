@@ -429,7 +429,14 @@ html[data-look="full"]{height:100%}
 .goal.y .pips i.on{background:var(--ink)}
 #days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .day{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:82px;padding:9px 0 8px;border:0;border-radius:14px;background:var(--fill)}
-.day.today{box-shadow:inset 0 0 0 2.5px var(--ink)}
+.day[aria-pressed="true"]{box-shadow:inset 0 0 0 2.5px var(--ink)}   /* the day the walk choice below is for */
+.day.today .dn{padding:1px 5px;margin:-1px 0;border-radius:6px;background:var(--ink);color:var(--surface)}
+.walk{margin:12px 0 0;padding:12px 0 0;border-top:1px solid var(--line)}
+.walk p{margin:0}
+#walkT{font-size:.9375rem;font-weight:700;margin-bottom:8px}
+.walk .seg{display:flex}
+.walk .seg label{flex:1 1 0;min-width:0;min-height:48px;padding:6px 4px;white-space:nowrap}
+.walk .sub{margin-top:8px;font-size:.8125rem;color:var(--muted)}
 .dn{font-size:.6875rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .dd{font:800 1.75rem/1 var(--display);font-variant-numeric:tabular-nums}
 .mk{display:flex;gap:5px;margin-top:6px;height:12px}
@@ -461,10 +468,20 @@ html[data-look="full"]{height:100%}
   <div class="card">
   <div class="goals" id="goals"></div>
   <div id="days"></div>
+  <div class="walk">
+    <p id="walkT">Walk today</p>
+    <div class="seg" role="radiogroup" aria-labelledby="walkT" id="walkopt">
+      <input type="radio" name="walk" id="walk-0" value="0" checked><label for="walk-0">None</label>
+      <input type="radio" name="walk" id="walk-30" value="30"><label for="walk-30">30 min</label>
+      <input type="radio" name="walk" id="walk-45" value="45"><label for="walk-45">45 min</label>
+      <input type="radio" name="walk" id="walk-60" value="60"><label for="walk-60">60 min</label>
+    </div>
+    <p class="sub">For another day, tap it above first.</p>
+  </div>
   <p class="key"><span><i class="sq on"></i>Strength session done</span><span><i class="ci on"></i>Walk done</span><span><i class="di on"></i>Yoga done</span></p>
   <div id="deload" hidden><p id="deloadT"></p><button type="button" class="more" id="deloadB"></button></div>
   <p id="weeknote">Strength sessions fill in when you finish one.</p>
-  <p class="sub" id="weeksub">Three strength sessions and three brisk walks a week, on any days. Leave a day between strength sessions. Tap a day to log a walk: 30, 45, then 60 minutes.</p>
+  <p class="sub" id="weeksub">Three strength sessions and three brisk walks a week, on any days. Leave a day between strength sessions.</p>
   </div>
 </section>
 
@@ -1432,6 +1449,7 @@ function renderDeload(){   /* an easy week: 2 rounds until Monday, offered after
   $('deloadT').textContent = S.deload ? 'Easy week: 2 rounds until Monday.' : (hard ? 'Your last two sessions felt hard. ' : streak + ' weeks in a row. ') + 'An easy week lets you recover and come back stronger: 2 rounds until Monday.';
   $('deloadB').textContent = S.deload ? 'End easy week' : 'Start an easy week';
 }
+let walkDay = '';   /* a day of this week tapped in This week; empty means today */
 function renderWeek(){
   renderDeload(); renderCal();
   const box = $('days'); box.textContent = '';
@@ -1440,15 +1458,19 @@ function renderWeek(){
   const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const doneDays = new Set(H.map(h => dkey(new Date(h.ts))));
   const mins = v => v === 1 || v === true ? 30 : Number(v) || 0;   /* a walk is saved as its minutes */
-  let nS = 0, nW = 0, nM = 0, nY = 0;
+  let nS = 0, nW = 0, nM = 0, nY = 0, selMin = 0, selName = 'Walk today';
+  const inWeek = k => { for(let i = 0; i < 7; i++) if(dkey(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i)) === k) return true; return false; };
+  const sel = walkDay && inWeek(walkDay) ? walkDay : today;   /* the day the walk choice is for: today unless another day was tapped */
+  walkDay = sel === today ? '' : sel;
   for(let i = 0; i < 7; i++){
     const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i), k = dkey(d);
     const sDone = doneDays.has(k), wMin = mins(W[k]), wDone = wMin > 0, yDone = Number(Y[k]) > 0; if(yDone) nY++;
     if(sDone) nS++; if(wDone){ nW++; nM += wMin; }
     const b = document.createElement('button');
     b.type = 'button'; b.id = 'day-' + i; b.className = 'day' + (k === today ? ' today' : '');
-    b.setAttribute('aria-pressed', String(wDone));
-    b.setAttribute('aria-label', names[i] + ' ' + d.getDate() + (sDone ? ', strength session done' : '') + (wDone ? ', ' + wMin + ' minute walk' : '') + (yDone ? ', yoga done' : '') + '. Tap to ' + (wMin >= 60 ? 'clear the walk.' : wDone ? 'make it ' + (wMin < 45 ? 45 : 60) + ' minutes.' : 'log a 30 minute walk.'));
+    b.setAttribute('aria-pressed', String(k === sel));
+    b.setAttribute('aria-label', names[i] + ' ' + d.getDate() + (k === today ? ', today' : '') + (sDone ? ', strength session done' : '') + (wDone ? ', ' + wMin + ' minute walk' : '') + (yDone ? ', yoga done' : '') + (k === sel ? '. The walk choice below is for this day.' : '. Tap to set the walk for this day below.'));
+    if(k === sel){ selMin = wMin; selName = k === today ? 'Walk today' : 'Walk on ' + names[i] + ' ' + d.getDate(); }
     const dn = document.createElement('span'); dn.className = 'dn'; dn.textContent = names[i];
     const dd = document.createElement('span'); dd.className = 'dd'; dd.textContent = String(d.getDate());
     const mk = document.createElement('span'); mk.className = 'mk';
@@ -1457,14 +1479,15 @@ function renderWeek(){
     const wm = document.createElement('span'); wm.className = 'wm'; wm.textContent = wDone ? wMin + '′' : '';
     const di = document.createElement('i'); di.className = 'di' + (yDone ? ' on' : ' off');
     mk.append(sq, ci, di); b.append(dn, dd, mk, wm);
-    b.addEventListener('click', () => { const to = wMin >= 60 ? 0 : wMin >= 45 ? 60 : wMin >= 30 ? 45 : 30; if(to) W[k] = to; else delete W[k]; save(); renderWeek(); const again = $('day-' + i); if(again) again.focus(); });
+    b.addEventListener('click', () => { walkDay = k; renderWeek(); const again = $('day-' + i); if(again) again.focus(); });
     box.appendChild(b);
   }
+  $('walkT').textContent = selName; $('walk-' + (selMin >= 60 ? 60 : selMin >= 45 ? 45 : selMin > 0 ? 30 : 0)).checked = true; $('walkopt').dataset.day = sel;
   const yest = doneDays.has(dkey(new Date(t.getFullYear(), t.getMonth(), t.getDate() - 1)));
   const goal = S.days, walks = Math.max(0, Math.min(3, 6 - goal));   /* more strength days leave fewer walk days; from four a week some fall back to back */
   const tip = doneDays.has(today) ? 'Strength done today.' : nS >= goal ? 'Strength is done for the week: walk, do yoga or rest today.' : yest && goal <= 3 ? 'You trained yesterday: walk, do yoga or rest today.' : 'Today is free for strength.';
-  $('weeksub').textContent = goal <= 3 ? 'Three strength sessions and three brisk walks a week, on any days. Leave a day between strength sessions. Tap a day to log a walk: 30, 45, then 60 minutes.'
-    : goal + ' strength sessions a week' + (walks ? ' and ' + (walks === 1 ? 'a walk' : walks + ' walks') : '') + ', on any days. Some fall on back-to-back days, so keep Swap after each session on: A and B then share the load. Tap a day to log a walk: 30, 45, then 60 minutes.';
+  $('weeksub').textContent = goal <= 3 ? 'Three strength sessions and three brisk walks a week, on any days. Leave a day between strength sessions.'
+    : goal + ' strength sessions a week' + (walks ? ' and ' + (walks === 1 ? 'a walk' : walks + ' walks') : '') + ', on any days. Some fall on back-to-back days, so keep Swap after each session on: A and B then share the load.';
   $('weeknote').textContent = tip;
   const gs = $('goals'); gs.textContent = '';   /* the week's counts as meters: one pip per session or walk in the plan */
   const goalBox = (cls, big, label, on, of) => {
@@ -1790,7 +1813,13 @@ $('opts').addEventListener('change', ev => {
   if(t.name === 'len') EX = plan(S.circ, S.len);
   renderList(); renderWeek(); renderLast(); render();
 });
-document.addEventListener('visibilitychange', () => { if(document.hidden) stash(); else { if(run){ wake(true); audio(); } renderWeek(); render(); } });
+document.addEventListener('visibilitychange', () => { if(document.hidden) stash(); else { if(run){ wake(true); audio(); } walkDay = ''; renderWeek(); render(); } });   /* back in view: the walk choice is for today again */
+$('walkopt').addEventListener('change', ev => {
+  const k = $('walkopt').dataset.day, v = Number(ev.target.value);
+  if(!k) return;
+  if(v) W[k] = v; else delete W[k];
+  save(); renderWeek(); const again = $('walk-' + v); if(again) again.focus();
+});
 window.addEventListener('pagehide', stash);
 $('stage').addEventListener('click', () => { if(run) audio(); }, true);   /* any tap on the timer brings sound back after a lock or a call */
 
