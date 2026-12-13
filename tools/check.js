@@ -214,7 +214,8 @@ async function session(browser, url, w, h){
   await p.reload(); await p.clock.runFor(500);
   ok((await txt('#planT')) === 'Circuit A' && await p.$('#lv-squat') !== null, 'the circuit can be switched back by hand');
 
-  // timer styles: full-screen colour and the plain panel
+  // timer styles: full-screen colour (the default), the plain panel and the card
+  ok((await store(STORE)).s.look === 'full' || (await p.evaluate(() => document.documentElement.dataset.look)) === 'full', 'Full is the timer style from the start');
   await tab('settings'); await p.click('#look-full + label'); await wait(100); await tab('timer');
   await tap('#go'); await tap('#go'); await p.waitForTimeout(700);   /* real time: the colour fades in */
   ok(await p.evaluate(() => document.documentElement.dataset.fill) === 'work' && await p.evaluate(() => getComputedStyle(document.documentElement).backgroundColor === getComputedStyle(document.getElementById('go')).color), 'Full style: a set turns the whole page the work colour');
@@ -227,7 +228,9 @@ async function session(browser, url, w, h){
   ok(await p.evaluate(() => { const st = getComputedStyle(document.getElementById('stage')), go = getComputedStyle(document.getElementById('go')), top = getComputedStyle(document.querySelector('#stage .top')); return !document.documentElement.dataset.fill && go.backgroundColor === top.backgroundColor && st.backgroundColor !== go.backgroundColor; }) && await inView('#pause'), 'Plain style: neutral panel, the phase colour on the band and the main button');
   await tap('#end'); await tap('#end'); await tap('#go');
   await tab('settings'); await p.click('#look-card + label'); await wait(100); await tab('timer');
-  ok((await store(STORE)).s.look === 'card' && (await store(STORE)).h.length === 1 && (await txt('#go')) === 'Start workout', 'back to the Card style, nothing saved from the try-out');
+  ok((await store(STORE)).s.look === 'card' && (await store(STORE)).h.length === 1 && (await txt('#go')) === 'Start workout', 'the Card style can be chosen, nothing saved from the try-out');
+  await p.reload(); await p.clock.runFor(500);
+  ok((await store(STORE)).s.look === 'card' && (await p.evaluate(() => document.documentElement.dataset.look)) === 'card', 'a chosen style survives a reload');
 
   // offline
   await ctx.setOffline(true); await p.reload(); await p.clock.runFor(500);

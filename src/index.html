@@ -135,7 +135,7 @@ body:not([data-view="timer"]) [data-v="timer"],body:not([data-view="plan"]) [dat
 .stage.fin .digits{font-size:clamp(4rem,21vw,6.25rem)}
 .stage.paused .show,.stage.paused .cue,.stage.paused .reps{opacity:.45}
 @media (max-height:720px){.stage{--pt:18px;gap:8px}.awake{top:6px;font-size:.625rem}.stage h1{font-size:2.3rem}.show.solo .fig svg{height:96px}.cue{min-height:0}.reps button{width:48px;height:48px}.reps output{font-size:3rem}.rc{gap:2px}.reps span{font-size:.6875rem}.stage:has(#reps2:not([hidden])) .cue{display:none}.stage:has(#reps2:not([hidden])) h1{font-size:2rem}}
-/* ---- timer styles (Settings, Look): "card" is the default above; "full" and "plain" restyle the panel only ---- */
+/* ---- timer styles (Settings, Look): "full" is the default; the rules above are "card", which "full" and "plain" restyle ---- */
 /* plain: a neutral panel; the phase colour is a band across the top and the main button */
 :root[data-look="plain"] .stage{--sbg:var(--surface);--sfg:var(--ink);--pc:var(--ink);--on-pc:var(--surface)}
 :root[data-look="plain"] .stage.warm{--pc:var(--warm);--on-pc:var(--on-warm)}
@@ -183,7 +183,7 @@ html[data-look="full"]{height:100%}
   :root[data-look="full"][data-fill] .show.nums{justify-items:center}
   :root[data-look="full"][data-fill] .settime{font-size:2.25rem}
   :root[data-look="full"][data-fill] .reps output{font-size:5.25rem}
-  :root[data-look="full"][data-fill] .reps button{width:68px;height:68px;border-radius:20px}
+  :root[data-look="full"][data-fill] .reps button:not(.sp){width:68px;height:68px;border-radius:20px}
   :root[data-look="full"][data-fill] .primary{min-height:74px;border-radius:22px;font-size:clamp(1.6rem,7vw,2rem)}
   :root[data-look="full"][data-fill] .minor button{min-height:52px}
   :root[data-look="full"][data-fill] .cue{font-size:1.0625rem}
@@ -394,10 +394,10 @@ html[data-look="full"]{height:100%}
   <p class="tg" id="soundMsg" role="status"></p>
   </div>
   <div class="card"><p class="grp">Look</p>
-  <div class="opt" id="lookopt"><span id="l-look">Timer style<small>Card, full-screen colour, or a plain panel</small></span>
+  <div class="opt" id="lookopt"><span id="l-look">Timer style<small>Full-screen colour, a card, or a plain panel</small></span>
     <div class="seg" role="radiogroup" aria-labelledby="l-look">
-      <input type="radio" name="look" id="look-card" value="card" checked><label for="look-card">Card</label>
-      <input type="radio" name="look" id="look-full" value="full"><label for="look-full">Full</label>
+      <input type="radio" name="look" id="look-full" value="full" checked><label for="look-full">Full</label>
+      <input type="radio" name="look" id="look-card" value="card"><label for="look-card">Card</label>
       <input type="radio" name="look" id="look-plain" value="plain"><label for="look-plain">Plain</label>
     </div></div>
   <div class="opt" id="themeopt"><span id="l-theme">Colours<small>Auto follows the phone</small></span>
@@ -855,7 +855,8 @@ function sanitize(){
   if(![60,75,90].includes(S.rest)) S.rest = 60;
   if(!['voice','beeps','off'].includes(S.cues)) S.cues = 'beeps';
   if(!['auto','light','dark'].includes(S.theme)) S.theme = 'auto';
-  if(!['card','full','plain'].includes(S.look)) S.look = 'card';
+  if(!S.lookV){ S.look = 'full'; S.lookV = 1; }   /* Full became the default: move everyone to it once; a later choice in Settings stays */
+  if(!['card','full','plain'].includes(S.look)) S.look = 'full';
 }
 function load(){
   try{
