@@ -65,10 +65,9 @@ async function session(browser, url, w, h){
   const small = await p.$$eval('#stage button', bs => bs.filter(b => b.offsetParent && (b.getBoundingClientRect().height < 44)).map(b => b.id));
   ok(small.length === 0, 'every timer button is at least 44 px tall ' + small.join(','));
   ok(/^Next: /.test(await txt('#nextUp')), 'the set screen says what comes next');
-  await tap('#show');
-  ok((await p.getAttribute('#show', 'class')).includes('nums') && await inView('#go'), 'tapping the figure switches to the large timer');
-  await tap('#show');
-  ok((await p.getAttribute('#show', 'class')).includes('solo'), 'tapping again brings the figure back');
+  ok(await p.isVisible('#fig') && await p.evaluate(() => ['fgBody', 'fgLeg', 'fgArm'].every(id => /A/.test(document.getElementById(id).getAttribute('d')))) && await p.$eval('#fig', e => e.getBoundingClientRect().height) >= 60, 'the set screen shows the figure of the move, drawn with a body');
+  await p.click('#fig'); await wait(600);
+  ok((await p.getAttribute('#show', 'class')).includes('solo') && await p.isVisible('#fig'), 'a tap on the figure does not hide it');
 
   // log each side separately
   await tap('#split'); await tap('#repMinus2');
@@ -288,11 +287,44 @@ async function update(browser, url){
   deploy = 0; await ctx.close();
 }
 
+/* The figure: back for someone who had tapped it away, a choice in Settings, and in time with the tempo beeps. */
+async function figure(browser, url){
+  console.log('\nfigure');
+  const ctx = await browser.newContext({ viewport:{ width:430, height:932 }, serviceWorkers:'block' }), p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.addInitScript(() => { if(!localStorage.getItem('bwct.v2')) localStorage.setItem('bwct.v2', JSON.stringify({ s:{ tempo:1, big:1, warm:0, start:'strong' }, h:[], w:{}, y:{} })); });
+  await p.clock.install({ time:new Date('2026-06-03T10:00:00') });
+  await p.goto(url); await p.clock.runFor(800);
+  if(await p.isVisible('#startBox')){ await p.click('#startBox [data-start="strong"]'); await p.clock.runFor(300); }
+  const wait = ms => p.clock.runFor(ms), txt = id => p.textContent(id), body = () => p.getAttribute('#fgBody', 'd'), s = async () => JSON.parse(await p.evaluate(() => localStorage.getItem('bwct.v2'))).s;
+  await p.click('#go'); await wait(700);
+  ok((await txt('#go')) === 'Done, start rest' && (await p.getAttribute('#show', 'class')).includes('solo') && await p.isVisible('#fig'), 'a figure that was tapped away under the old version is back');
+  const top = await body();
+  ok((await txt('#tempoW')) === '', 'tempo: three seconds to get set, no word yet');
+  await wait(2500); ok((await txt('#tempoW')) === 'Lower 3' && await p.isVisible('#tempoW'), 'tempo: the low beep comes with the word Lower and a count: ' + (await txt('#tempoW')));
+  await wait(2700); const low = await body();
+  ok((await txt('#tempoW')) === 'Lower 1' && low !== top, 'tempo: the figure lowers through the three seconds');
+  await wait(400); ok((await txt('#tempoW')) === 'Up', 'tempo: the high beep comes with the word Up');
+  await wait(650); const up = await body();   /* 3.95 s into the rep: all but back at the top */
+  const y = d => Number(d.split(/[ML]/)[1].trim().split(' ')[1]);
+  ok(Math.abs(y(up) - y(top)) < 2 && Math.abs(y(low) - y(top)) > 10, 'tempo: the figure is back up after the one second up');
+  await p.click('#tab-settings'); await wait(200); await p.click('#big-1 + label'); await wait(200); await p.click('#tab-timer'); await wait(200);
+  ok((await p.getAttribute('#show', 'class')).includes('nums') && !(await p.isVisible('#fig')) && (await s()).big === 1 && await p.isVisible('#go'), 'Settings can show a large timer in place of the figure');
+  await p.reload(); await wait(800);
+  ok((await s()).big === 1 && (await p.getAttribute('#show', 'class')).includes('nums'), 'that choice stays after a reload');
+  await p.click('#tab-settings'); await wait(200); await p.click('#big-0 + label'); await wait(200); await p.click('#tab-timer'); await wait(200);
+  ok(await p.isVisible('#fig'), 'and Figure brings it back');
+  await p.click('#tab-plan'); await wait(200);
+  ok(await p.$$eval('#list svg.figsvg', v => v.length >= 6 && v.every(e => e.querySelectorAll('path.ko').length === 3)), 'Plan shows each move with the same figure');
+  ok(errs.length === 0, 'no errors ' + errs.join(' | '));
+  await ctx.close();
+}
+
 const STORE = 'bwct.v2';
 server.listen(0, async () => {
   const url = `http://localhost:${server.address().port}/`;
   const browser = await chromium.launch();
-  try{ await session(browser, url, 390, 844); await session(browser, url, 375, 647); await update(browser, url); }
+  try{ await session(browser, url, 390, 844); await session(browser, url, 375, 647); await figure(browser, url); await update(browser, url); }
   catch(err){ failed++; console.log('  FAIL crashed: ' + err.message); }
   await browser.close(); server.close();
   console.log(failed ? `\n${failed} failed` : '\nall passed');

@@ -74,9 +74,12 @@ body.vin .side>[data-v],body.vin footer{animation:vin .2s ease-out}
 @media (max-width:899px){body.vin #stage{animation:vin .2s ease-out}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 :focus-visible{outline:3px solid currentColor;outline-offset:2px}
-.figsvg path{fill:none;stroke:currentColor;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
-.figsvg circle{fill:currentColor}
-.figsvg .bk{opacity:.5} .figsvg .pr{stroke-width:3;opacity:.45} .figsvg .gh{opacity:.26}
+.figsvg{--figbg:var(--surface)}   /* the colour behind the figure: the near leg and arm carry a thin edge of it, so they read in front of the body */
+.stage .figsvg{--figbg:var(--sbg)}
+.figsvg path{fill:currentColor;stroke:none}
+.figsvg .ko{stroke:var(--figbg);stroke-width:2.4;stroke-linejoin:round;paint-order:stroke}
+.figsvg .bk{opacity:.5} .figsvg .gh{opacity:.26}
+.figsvg .pr{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:.45}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -132,8 +135,10 @@ body:not([data-view="timer"]) [data-v="timer"],body:not([data-view="plan"]) [dat
 .digits span{display:inline-block;width:1ch;text-align:center}
 .digits .c{width:auto;padding:0 .02em}
 .fig{position:relative;min-width:0}
-.fig svg{display:block;width:100%;height:auto;overflow:visible}
+.fig svg{display:block;width:100%;height:auto;aspect-ratio:220/140;overflow:visible}   /* the box keeps its shape whatever part of the picture is shown, so the buttons under it do not move */
 .show.solo .fig svg{width:auto;height:150px;max-width:100%}
+.tempo{position:absolute;right:0;bottom:0;font:800 1.75rem/1 var(--display);letter-spacing:.03em;text-transform:uppercase;font-variant-numeric:tabular-nums}   /* what the tempo beep means, for when the sound is off */
+.tempo:empty{display:none}
 .settime{position:absolute;top:0;right:0;font:800 1.75rem/1 var(--display);letter-spacing:.03em;text-transform:uppercase;font-variant-numeric:tabular-nums}
 .nextup{position:absolute;top:2.1rem;right:0;max-width:48%;text-align:right;text-wrap:balance;font-size:.8125rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;line-height:1.25}
 .cue{margin:0;min-height:2.9em;max-width:34ch}
@@ -219,10 +224,11 @@ html[data-look="full"]{height:100%}
   :root[data-look="full"][data-fill] .show.duo{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:8px}
   :root[data-look="full"][data-fill] .show.solo{grid-template-rows:minmax(0,1fr);min-height:84px}   /* never less than the set time and the next move need */
   :root[data-look="full"][data-fill] .show.duo .fig,:root[data-look="full"][data-fill] .show.solo .fig{order:-1;width:100%;height:100%;min-height:0;display:flex;justify-content:center;align-items:flex-end}
-  :root[data-look="full"][data-fill] .show.duo .fig svg,:root[data-look="full"][data-fill] .show.solo .fig svg{width:auto;height:100%;max-height:240px;max-width:100%}
+  :root[data-look="full"][data-fill] .show.duo .fig svg,:root[data-look="full"][data-fill] .show.solo .fig svg{width:100%;height:100%;max-height:240px;aspect-ratio:auto}
   :root[data-look="full"][data-fill] .show.duo .digits,:root[data-look="full"][data-fill] .show.nums .digits{font-size:clamp(7rem,40vw,12rem);justify-content:center;margin-left:0}
   :root[data-look="full"][data-fill] .show.nums{justify-items:center}
-  :root[data-look="full"][data-fill] .settime{font-size:2.25rem}
+  :root[data-look="full"][data-fill] .settime,:root[data-look="full"][data-fill] .tempo{font-size:2.25rem}
+  :root[data-look="full"][data-fill] .tempo{top:0;left:0;right:auto;bottom:auto}
   :root[data-look="full"][data-fill] .reps output{font-size:5.25rem}
   :root[data-look="full"][data-fill] .reps button:not(.sp){width:68px;height:68px;border-radius:20px}
   :root[data-look="full"][data-fill] .primary{min-height:74px;border-radius:22px;font-size:clamp(1.6rem,7vw,2rem)}
@@ -233,7 +239,7 @@ html[data-look="full"]{height:100%}
   :root[data-look="full"][data-fill] .stage:has(#reps2:not([hidden])) .cue{display:none}
 }
 @media (max-width:899px) and (max-height:720px){   /* small phone, two counters: trimmed so the tab bar stays whole */
-  :root[data-look="full"][data-fill] .stage:has(#reps2:not([hidden])) .primary{min-height:56px}
+  :root[data-look="full"][data-fill] .primary{min-height:52px}
   :root[data-look="full"][data-fill] .stage:has(#reps2:not([hidden])) .reps button:not(.sp){width:44px;height:44px}
   :root[data-look="full"][data-fill] .stage:has(#reps2:not([hidden])) .reps output{font-size:2.75rem}
 }
@@ -244,10 +250,11 @@ html[data-look="full"]{height:100%}
   <h1 id="title">Warm-up</h1>
   <div class="drow"><p class="detail" id="detail">5 guided minutes, then 3 rounds of 6 exercises</p>
     <div class="lvl" id="lvl" hidden><button type="button" id="easier" aria-label="Switch to an easier version">Easier</button><button type="button" id="harder" aria-label="Switch to a harder version">Harder</button><button type="button" id="skipx" aria-label="Skip this exercise for the rest of today">Skip</button><button type="button" id="swapx" aria-label="Swap this exercise for a similar one today">Swap</button></div></div>
-  <div class="show duo" id="show" role="button" tabindex="0" aria-label="Switch between the figure and a large timer">
+  <div class="show duo" id="show">
     <div class="digits" id="digits" role="timer" aria-label="5:00"><span>5</span><span class="c">:</span><span>0</span><span>0</span></div>
     <div class="fig" id="figBox">
-      <svg class="figsvg" id="fig" viewBox="0 0 220 140" role="img" aria-label="Animated demonstration of the move"><path class="pr" id="fgProps" d="M12 132H208"/><path class="gh" id="fgGhost" d=""/><circle class="gh" id="fgGhostHead" r="0"/><path class="bk" id="fgBack" d=""/><path id="fgBody" d=""/><circle id="fgHead" r="0"/></svg>
+      <svg class="figsvg" id="fig" viewBox="0 0 220 140" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Animated demonstration of the move"><path class="pr" id="fgProps" d="M12 132H208"/><path class="gh" id="fgGhost" d=""/><path class="bk" id="fgBack" d=""/><path class="ko" id="fgBody" d=""/><path class="ko" id="fgLeg" d=""/><path id="fgHip" d=""/><path class="ko" id="fgArm" d=""/></svg>
+      <span class="tempo" id="tempoW" aria-hidden="true"></span>
       <span class="settime" id="setTime"></span>
       <span class="nextup" id="nextUp"></span>
     </div>
@@ -448,6 +455,11 @@ html[data-look="full"]{height:100%}
       <input type="radio" name="look" id="look-full" value="full" checked><label for="look-full">Full</label>
       <input type="radio" name="look" id="look-card" value="card"><label for="look-card">Card</label>
       <input type="radio" name="look" id="look-plain" value="plain"><label for="look-plain">Plain</label>
+    </div></div>
+  <div class="opt" id="figopt"><span id="l-big">During a session<small>The move as a moving figure, or a large timer</small></span>
+    <div class="seg" role="radiogroup" aria-labelledby="l-big">
+      <input type="radio" name="big" id="big-0" value="0" checked><label for="big-0">Figure</label>
+      <input type="radio" name="big" id="big-1" value="1"><label for="big-1">Timer</label>
     </div></div>
   <div class="opt" id="themeopt"><span id="l-theme">Colours<small>Auto follows the phone</small></span>
     <div class="seg" role="radiogroup" aria-labelledby="l-theme">
@@ -756,12 +768,12 @@ const bridgePose = (phi, extra) => Object.assign({S:[70,122], P:up([70,122], phi
 const STAND = {P:[108,68], S:[109,34], A:[110,128], W:[111,70]};
 const FLOORPUSH = lean([63,128], 22.5, 6.1, [150,128]);
 const COUNTERPUSH = {...lean([75,128], 53.7, 42, [160,73]), props:'M159 132V77H206'};
-const SUPERMAN = {a:{P:[105,121], S:[139,122], H:[152,120], W:[176,124], A:[44,124]}, b:{S:[138,113], H:[150,107], W:[173.5,102], A:[45,109.5]}};
+const SUPERMAN = {a:{P:[105,121], S:[139,122], H:[152,120], W:[176,124], A:[44,124]}, b:{S:[138,113], H:[150,107], W:[173.5,102], A:[45,109.5]}, up:true};
 const LUNGE = {a:{P:[116,68], S:[117,34], A:[120,128], A2:[112,128]}, b:{P:[91,95], S:[93,61], A2:[58,128]}, hips:true};
 const PIKE = {a:{A:[70,128], P:[100.4,75.3], S:[129.4,93], W:[140,128]}, b:{P:[115.6,87.6], S:[141.6,109.5]}};
-const DOORROW = {...lean([138,128], 71, 84, [143,44], true), props:'M145 14V132'};
-const TABLEROW = {...lean([160,128], 6.7, 24, [86,88], true), props:'M84 85H204M198 85V132'};
-const TABLEFEET = {...lean([170,100], -10.4, 6.1, [86,88], true), props:'M84 85H206M202 85V132M158 132V104H190V132'};
+const DOORROW = {...lean([138,128], 71, 84, [143,44], true), props:'M145 14V132', up:true};
+const TABLEROW = {...lean([160,128], 6.7, 24, [86,88], true), props:'M84 85H204M198 85V132', up:true};
+const TABLEFEET = {...lean([170,100], -10.4, 6.1, [86,88], true), props:'M84 85H206M202 85V132M158 132V104H190V132', up:true};
 const DEMO = {
   side: {
     side: {a:{P:[100,69], S:[100,35], A:[110,128], A2:[90,128]}, b:{P:[136,90], S:[134,56], A:[160,128], A2:[90,128]}, hips:true},
@@ -780,9 +792,9 @@ const DEMO = {
   },
   row: {doorway: DOORROW, table: TABLEROW, tablefeet: TABLEFEET},
   calf: {
-    both: {a:{P:[108,68], S:[109,34], A:[110,128], W:[140,52]}, b:{P:[108,60], S:[109,26], A:[110,120], W:[140,46]}, props:'M142 14V132', period:2.2},
-    single: {a:{P:[108,68], S:[109,34], A:[110,128], A2r:[-16,40], W:[140,52]}, b:{P:[108,60], S:[109,26], A:[110,120], W:[140,46]}, props:'M142 14V132', period:3},
-    step: {a:{P:[108,64], S:[109,30], A:[110,124], A2r:[-16,40], W:[140,48]}, b:{P:[108,52], S:[109,18], A:[110,112], W:[140,40]}, props:'M142 8V132M92 122H126V132M92 122V132', period:3}
+    both: {a:{P:[108,68], S:[109,34], A:[110,128], W:[140,52]}, b:{P:[108,60], S:[109,26], A:[110,120], W:[140,46]}, props:'M142 14V132', period:2.2, toe:true, up:true},
+    single: {a:{P:[108,68], S:[109,34], A:[110,128], A2r:[-16,40], W:[140,52]}, b:{P:[108,60], S:[109,26], A:[110,120], W:[140,46]}, props:'M142 14V132', period:3, toe:true, up:true},
+    step: {a:{P:[108,64], S:[109,30], A:[110,124], A2r:[-16,40], W:[140,48]}, b:{P:[108,52], S:[109,18], A:[110,112], W:[140,40]}, props:'M142 8V132M92 122H126V132M92 122V132', period:3, toe:true, up:true}
   },
   hollow: {
     deadbug: {a:{S:[70,122], P:[104,122], H:[57,120], A:[134,93], W:[70,86]}, b:{W:[71,87], A:[134,94]}, period:3.4},
@@ -812,10 +824,10 @@ const DEMO = {
     deficit: {a:{P:[116,60], S:[117,26], A:[120,120], A2:[112,120]}, b:{P:[91,94], S:[93,60], A2:[56,128]}, hips:true, props:'M104 124H138V132M104 124V132'}
   },
   bridge: {
-    bridge: {a:bridgePose(3), b:bridgePose(28)},
-    pause: {a:bridgePose(3), b:bridgePose(28), dwell:2.42, period:5.4},
-    single: {a:bridgePose(3, {A2r:[34,-26]}), b:bridgePose(28, {A2r:[34,-26]})},
-    thrust: {a:{S:[70,96], P:[96,118], A:[138,128], H:[57,89], A2r:[34,-26]}, b:{P:[104,99]}, hips:true, props:'M30 132V101H72V132'}
+    bridge: {a:bridgePose(3), b:bridgePose(28), up:true},
+    pause: {a:bridgePose(3), b:bridgePose(28), dwell:2.42, period:5.4, up:true},
+    single: {a:bridgePose(3, {A2r:[34,-26]}), b:bridgePose(28, {A2r:[34,-26]}), up:true},
+    thrust: {a:{S:[70,96], P:[96,118], A:[138,128], H:[57,89], A2r:[34,-26]}, b:{P:[104,99]}, hips:true, props:'M30 132V101H72V132', up:true}
   },
   back: {
     superman: SUPERMAN,
@@ -887,24 +899,60 @@ function solve(dm, u, tau){
   if(q.W2){ const r = limb(q.S, q.W2, ARM, eb); q.E2 = r[0]; q.Wd2 = r[1]; }
   return q;
 }
+/* The body is drawn as rounded, tapering parts over the same skeleton: each part is two circles joined by their outer tangents. */
+const pt = p => p[0].toFixed(1) + ' ' + p[1].toFixed(1);
+const disc = (c, r) => 'M' + pt([c[0] - r, c[1]]) + 'a' + r + ' ' + r + ' 0 1 0 ' + (2 * r) + ' 0a' + r + ' ' + r + ' 0 1 0 ' + (-2 * r) + ' 0Z';
+function part(a, ra, b, rb){
+  const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy);
+  if(d <= Math.abs(ra - rb) + 0.3) return ra >= rb ? disc(a, ra) : disc(b, rb);
+  const th = Math.atan2(dy, dx), al = Math.acos((ra - rb) / d), on = (c, r, sg) => [c[0] + r * Math.cos(th + sg * al), c[1] + r * Math.sin(th + sg * al)];
+  return 'M' + pt(on(a, ra, 1)) + 'L' + pt(on(b, rb, 1)) + 'A' + rb + ' ' + rb + ' 0 ' + (al > Math.PI / 2 ? 1 : 0) + ' 0 ' + pt(on(b, rb, -1)) + 'L' + pt(on(a, ra, -1)) + 'A' + ra + ' ' + ra + ' 0 ' + (al < Math.PI / 2 ? 1 : 0) + ' 0 ' + pt(on(a, ra, 1)) + 'Z';
+}
+function footOf(q, K, F, kb, toe){   /* the foot points the way the knee does; on the floor it lies flat, and under a leg that comes in low only the toes show */
+  if(toe){ const dx = toe[0] - F[0], dy = toe[1] - F[1], n = Math.hypot(dx, dy) || 1; return [[F[0], F[1] + 0.6], [F[0] + 9 * dx / n, F[1] + 0.6 + 9 * dy / n]]; }
+  const lx = q.A0[0] - q.P[0], ly = q.A0[1] - q.P[1], ln = Math.hypot(lx, ly) || 1, front = kb > 0 ? [-ly / ln, lx / ln] : [ly / ln, -lx / ln];
+  const vx = F[0] - K[0], vy = F[1] - K[1], vn = Math.hypot(vx, vy) || 1;
+  let fx = -vy / vn, fy = vx / vn, len = 10; if(fx * front[0] + fy * front[1] < 0){ fx = -fx; fy = -fy; }
+  const steep = Math.abs(vy) > Math.abs(vx);
+  if(fy > 0.12){ len = Math.max(3.5, 10 * Math.abs(fx)); fy = 0; fx = fx < 0 ? -1 : 1; }
+  else if(steep && F[1] >= 118){ fy = 0; fx = fx < 0 ? -1 : 1; }
+  return [[F[0], F[1] + (fy === 0 ? 0.9 : 0)], [F[0] + len * fx, F[1] + len * fy + (fy === 0 ? 1.3 : 0)]];
+}
+function legOf(q, K, F, A, kb, toe){
+  q.A0 = A;
+  const ft = footOf(q, K, F, kb, toe);
+  return part(q.P, 6.4, K, 5) + part(K, 5, F, 3.4) + part(ft[0], 3, ft[1], 2.6);
+}
+function armOf(S, E, W){
+  const dx = W[0] - E[0], dy = W[1] - E[1], n = Math.hypot(dx, dy) || 1;
+  return part(S, 4.4, E, 3.6) + part(E, 3.6, W, 2.9) + disc([W[0] + 1.6 * dx / n, W[1] + 1.6 * dy / n], 3.3);
+}
 function figPaths(dm, u, tau){
-  const q = solve(dm, u, tau || 0), f = p => p[0].toFixed(1) + ' ' + p[1].toFixed(1);
-  let body = 'M' + f(q.S) + 'L' + f(q.P), back = '';
-  if(q.K) body += 'L' + f(q.K) + 'L' + f(q.F);
-  if(q.E) body += 'M' + f(q.S) + 'L' + f(q.E) + 'L' + f(q.Wd);
-  if(q.K2) back += 'M' + f(q.P) + 'L' + f(q.K2) + 'L' + f(q.F2);
-  if(q.E2) back += 'M' + f(q.S) + 'L' + f(q.E2) + 'L' + f(q.Wd2);
-  return {body, back, head:q.H};
+  const q = solve(dm, u, tau || 0), kb = dm.kb || -1;
+  const dx = q.P[0] - q.S[0], dy = q.P[1] - q.S[1], d = Math.hypot(dx, dy) || 1, chest = [q.S[0] + 6.5 * dx / d, q.S[1] + 6.5 * dy / d];
+  const toe = dm.toe ? [dm.a.A[0] + 9, dm.a.A[1] + 2.2] : null;
+  const body = part(chest, 9, q.P, 8.2) + part(q.S, 3.8, q.H, 3.6) + disc(q.H, 8);
+  const leg = q.K ? legOf(q, q.K, q.F, q.A, kb, toe) : '', arm = q.E ? armOf(q.S, q.E, q.Wd) : '';
+  const back = (q.K2 ? legOf(q, q.K2, q.F2, q.A2, kb, null) : '') + (q.E2 ? armOf(q.S, q.E2, q.Wd2) : '');
+  return {body, leg, arm, back, hip:disc(q.P, 8.2)}   /* the hip disc goes over the top of the near leg, so its edge does not cut across the body */;
 }
 const FLOOR = 'M12 132H208';
+function figTop(dm){   /* how much empty space sits above the move: a move done low on the floor is shown closer, so it is not a small shape at the bottom of the picture */
+  if(dm.top != null) return dm.top;
+  let y = 140;
+  const R = {H:8.5, S:9.5, P:8.5, K:5.5, K2:5.5, F:4, F2:4, E:4.5, E2:4.5, Wd:5, Wd2:5};
+  [0, 0.5, 1].forEach(u => [0.1, 0.35, 0.6, 0.85].forEach(tau => { const q = solve(dm, u, tau); Object.keys(R).forEach(k => { if(q[k]) y = Math.min(y, q[k][1] - R[k]); }); }));
+  (dm.props || '').replace(/([MLV])\s*(-?[\d.]+)(?:[ ,]+(-?[\d.]+))?/g, (m, c, a, b) => { y = Math.min(y, Number(c === 'V' ? a : b)); return m; });
+  return dm.top = Math.max(0, Math.min(46, Math.floor((y - 6) / 2) * 2));
+}
 function stillFigure(dm, cls){
   const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 220 140'); svg.setAttribute('class', 'figsvg ' + (cls || '')); svg.setAttribute('aria-hidden', 'true');
-  const add = (tag, at) => { const el = document.createElementNS(NS, tag); Object.keys(at).forEach(k => el.setAttribute(k, at[k])); svg.appendChild(el); };
+  const add = (cl, d) => { const el = document.createElementNS(NS, 'path'); if(cl) el.setAttribute('class', cl); el.setAttribute('d', d); svg.appendChild(el); };
   const top = figPaths(dm, 0, 0.25), low = figPaths(dm, 1, 0.25);
-  add('path', {class:'pr', d:FLOOR + (dm.props || '')});
-  if(dm.b || dm.rot){ add('path', {class:'gh', d:top.body + top.back}); add('circle', {class:'gh', r:8, cx:top.head[0].toFixed(1), cy:top.head[1].toFixed(1)}); }
-  add('path', {class:'bk', d:low.back}); add('path', {d:low.body}); add('circle', {r:8, cx:low.head[0].toFixed(1), cy:low.head[1].toFixed(1)});
+  add('pr', FLOOR + (dm.props || ''));
+  if(dm.b || dm.rot) add('gh', top.back + top.body + top.leg + top.arm);
+  add('bk', low.back); add('ko', low.body); add('ko', low.leg); add('', low.hip); add('ko', low.arm);
   return svg;
 }
 /* FIG-END */
@@ -939,6 +987,8 @@ function sanitize(){
   if(![60,75,90].includes(S.rest)) S.rest = 60;
   if(!['voice','beeps','off'].includes(S.cues)) S.cues = 'beeps';
   if(!['auto','light','dark'].includes(S.theme)) S.theme = 'auto';
+  if(!S.figV){ S.big = 0; S.figV = 1; }   /* the figure used to hide on a tap, with nothing to say so: bring it back once; the choice is now in Settings */
+  S.big = S.big ? 1 : 0;
   if(!S.lookV){ S.look = 'full'; S.lookV = 1; }   /* Full became the default: move everyone to it once; a later choice in Settings stays */
   if(!['card','full','plain'].includes(S.look)) S.look = 'full';
 }
@@ -1268,16 +1318,28 @@ const still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion
 let stepKey = '', stepUntil = 0, flashUntil = 0, celeUntil = 0;
 let dstr = '', railKey = '', figKey = '', figDm = null, figT0 = 0, figRaf = 0;
 function paintFig(p){
-  $('fgBody').setAttribute('d', p.body); $('fgBack').setAttribute('d', p.back);
-  const h = $('fgHead'); h.setAttribute('r', '8'); h.setAttribute('cx', p.head[0].toFixed(1)); h.setAttribute('cy', p.head[1].toFixed(1));
+  $('fgBack').setAttribute('d', p.back); $('fgBody').setAttribute('d', p.body); $('fgLeg').setAttribute('d', p.leg); $('fgHip').setAttribute('d', p.hip); $('fgArm').setAttribute('d', p.arm);
+}
+const ease = x => x * x * (3 - 2 * x);
+const repU = c => c < 0.42 ? ease(c / 0.42) : c < 0.5 ? 1 : c < 0.86 ? 1 - ease((c - 0.5) / 0.36) : 0;   /* one rep: lower, a beat at the bottom, come up a little faster, a beat at the top */
+function tempoAt(){   /* with tempo beeps on, where the rep is: 3 seconds to get set, then 3 seconds down and 1 up, on the same clock as the beeps */
+  if(!run || !S.tempo || run.pa !== null) return null;
+  const s = run.steps[run.i]; if(!s || s.k !== 'work') return null;
+  const el = stepMs() / 1000 - 3;
+  if(el < 0) return {lead:1 + el / 3, n:0, c:0, up:false};
+  const c = el % 4; return {lead:0, n:Math.floor(el / 4), c, up:c >= 3};
 }
 function figFrame(ts){
   figRaf = 0;
   if(!figDm) return;
   if(!document.hidden && !(run && run.pa !== null)){
-    const tau = (ts - figT0) / ((figDm.period || 2.6) * 1000);
-    let u = figDm.b || figDm.rot ? 0.5 - 0.5 * Math.cos(tau * 2 * Math.PI) : 0;
-    if(figDm.dwell) u = Math.min(1, u * figDm.dwell);
+    const moves = figDm.b || figDm.rot, tp = moves ? tempoAt() : null;
+    let tau = (ts - figT0) / ((figDm.period || 2.8) * 1000), u = 0;
+    if(tp){   /* low: 0 at the top of the rep, 1 at the bottom; a move marked "up" has its top in pose b and starts from the bottom */
+      const low = tp.lead ? (figDm.up ? 1 - ease(tp.lead) : 0) : tp.up ? 1 - ease(tp.c - 3) : ease(tp.c / 3);
+      u = figDm.up ? 1 - low : low; tau = tp.n + tp.c / 4;
+    }else if(moves && !figDm.period){ const c = tau % 1; u = figDm.up ? 1 - repU((c + 0.5) % 1) : repU(c); }
+    else if(moves){ u = 0.5 - 0.5 * Math.cos(tau * 2 * Math.PI); if(figDm.dwell) u = Math.min(1, u * figDm.dwell); }
     paintFig(figPaths(figDm, u, tau));
   }
   figRaf = requestAnimationFrame(figFrame);
@@ -1287,14 +1349,14 @@ function setFig(key, dm){
   figKey = key; figDm = dm || null; figT0 = performance.now();
   if(!dm) return;
   $('fgProps').setAttribute('d', FLOOR + (dm.props || ''));
-  const gh = $('fgGhost'), ghh = $('fgGhostHead');
+  const cut = figTop(dm); $('fig').setAttribute('viewBox', '0 ' + cut + ' 220 ' + (140 - cut));
+  const gh = $('fgGhost');
   if(still){
     const top = figPaths(dm, 0, 0.25);
-    const two = dm.b || dm.rot; gh.setAttribute('d', two ? top.body + top.back : ''); ghh.setAttribute('r', two ? '8' : '0');
-    ghh.setAttribute('cx', top.head[0].toFixed(1)); ghh.setAttribute('cy', top.head[1].toFixed(1));
+    gh.setAttribute('d', dm.b || dm.rot ? top.back + top.body + top.leg + top.arm : '');
     paintFig(figPaths(dm, 1, 0.25));
   }else{
-    gh.setAttribute('d', ''); ghh.setAttribute('r', '0');
+    gh.setAttribute('d', '');
     paintFig(figPaths(dm, 0, 0));
     if(!figRaf) figRaf = requestAnimationFrame(figFrame);
   }
@@ -1403,6 +1465,7 @@ function render(){
   $('toLog').hidden = !(!run && fin && !fin.cool && (fin.saved || fin.failed));
   if(run && S.big) mode = 'nums';   /* large timer instead of the figure */
   $('show').className = 'show ' + mode; $('nextUp').textContent = nextUp;
+  const tp = tempoAt(); $('tempoW').textContent = !tp || tp.lead ? '' : tp.up ? 'Up' : 'Lower ' + (3 - Math.floor(tp.c));
   $('eyebrow').textContent = eyebrow; $('clock').textContent = clock; $('title').textContent = title;
   $('detail').textContent = detail; $('cue').textContent = cue; $('go').textContent = primary; $('setTime').textContent = setTime;
   const cs = run ? run.steps[run.i] : null;
@@ -1488,6 +1551,7 @@ function syncOpts(){
   ['circ', 'alt', 'len', 'days', 'rounds', 'rest', 'restUp', 'warm', 'autoCool', 'tempo', 'hold', 'cues'].forEach(k => { const v = k === 'cues' && S.cues === 'voice' && !voiceOK() ? 'beeps' : S[k]; const r = $(k + '-' + v); if(r) r.checked = true; });
   $('theme-' + S.theme).checked = true; if(S.theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = S.theme;
   $('look-' + S.look).checked = true; document.documentElement.dataset.look = S.look;
+  $('big-' + S.big).checked = true;
   fill();
   const ok = voiceOK(); $('cues-voice').hidden = !ok; $('cues-voice-l').hidden = !ok;
 }
@@ -1800,6 +1864,7 @@ $('go').addEventListener('click', () => {
 $('pause').addEventListener('click', togglePause);
 $('toLog').addEventListener('click', () => { if(run || now() - lastStep < 400) return; viewTs = 0; renderLast(); setView('log'); window.scrollTo(0, 0); });
 $('cool').addEventListener('click', () => { if(!run && fin && now() - lastStep >= 400){ const keep = fin; startCool(); run.after = keep; stash(); render(); } });
+$('figopt').addEventListener('change', ev => { const t = ev.target; if(t && t.name === 'big'){ S.big = Number(t.value) ? 1 : 0; changed(); render(); } });
 $('lookopt').addEventListener('change', ev => { const t = ev.target; if(t && t.name === 'look'){ S.look = t.value; changed(); syncOpts(); render(); } });
 $('themeopt').addEventListener('change', ev => { const t = ev.target; if(t && t.name === 'theme'){ S.theme = t.value; changed(); syncOpts(); } });
 $('testSound').addEventListener('click', () => {
@@ -1837,8 +1902,6 @@ function setView(v){
   window.scrollTo(0, v === 'timer' ? 0 : viewY[v] || 0);
 }
 $('tabs').addEventListener('click', ev => { const b = ev.target.closest('button'); if(b) setView(b.dataset.to); });
-$('show').addEventListener('click', () => { if(run){ S.big = S.big ? 0 : 1; changed(); render(); } });
-$('show').addEventListener('keydown', ev => { if(ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); $('show').click(); } });
 $('plus').addEventListener('click', () => { if(run && run.steps[run.i].k === 'rest'){ run.extra += 15; run.lb = ''; run.ten = -1; stash(); render(); } });
 $('nextw').addEventListener('click', () => { if(now() - lastStep < 400) return; if(run && run.steps[run.i].k === 'warm') next(false); });
 $('back').addEventListener('click', () => { if(now() - lastStep >= 400) back(); });
