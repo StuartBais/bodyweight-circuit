@@ -62,10 +62,16 @@ rep("<title>Bodyweight circuit timer</title>\n", """<title>Bodyweight circuit ti
 <style>
 """ + font_css + """
 html{background:var(--bg)}
-body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body{padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 </style>
 """)
 
+# ---- first screen: restore from a backup, and how to put the page on the home screen ----
+rep('  <h2>Where are you starting?</h2>\n', '  <p class="firstonly" id="addhome" hidden>First add this page to the home screen: Share, then Add to Home Screen. What you save here does not move across.</p>\n  <h2>Where are you starting?</h2>\n')
+rep('  <button type="button" class="more" id="startKeep">Keep my levels</button>\n', """  <button type="button" class="more" id="startKeep">Keep my levels</button>
+  <label for="bkfile" class="more firstonly" id="firstRestore">Restore from a backup</label>
+  <p class="firstonly sm" id="firstMsg" role="status">New phone? Choose the backup file you saved.</p>
+""")
 # ---- backup and restore, service worker ----
 rep("</div>\n</main>", """<style>
 .bkrow{display:flex;flex-wrap:wrap;gap:8px}
@@ -74,6 +80,10 @@ rep("</div>\n</main>", """<style>
 #bklast{margin:0 0 12px;font-weight:700}
 #bkmsg{margin:8px 0 0;font-size:.875rem;color:var(--muted)}
 #bkmsg:empty{display:none}
+#firstRestore{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:14px;background:var(--fill);font-weight:700;cursor:pointer}
+#addhome{margin:0 0 14px;padding:12px 14px;border-radius:14px;background:var(--fill);color:var(--ink);font-weight:700}
+#addhome[hidden],body:not(.first) #firstRestore{display:none}
+body.first #backup{display:grid;position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}   /* the file picker stays reachable from the first screen */
 </style>
 <section class="blk" id="backup" data-v="settings">
   <h2>Backup</h2>
@@ -81,7 +91,7 @@ rep("</div>\n</main>", """<style>
   <p id="bklast"></p>
   <div class="bkrow"><button type="button" id="bksave">Save a backup</button><input class="sr" type="file" id="bkfile" accept="application/json,.json"><label for="bkfile">Restore from a backup</label><button type="button" id="bkcsv">Export as a spreadsheet</button></div>
   <p id="bkmsg" role="status"></p>
-  <p class="sub">Everything is stored on this device. Save a backup file now and then, and restore it here if you reinstall the app or change phones. The spreadsheet export is for reading your history elsewhere; it cannot be restored.</p>
+  <p class="sub">Everything is stored on this phone. Save a backup to Files now and then. On a new phone, open the app and choose Restore. The spreadsheet is for reading only.</p>
   </div>
 </section>
 
@@ -90,7 +100,8 @@ rep("</div>\n</main>", """<style>
 rep("</body>", """<script>
 (() => {
   'use strict';
-  const KEY = 'bwct.v2', BK = 'bwct.bk', msg = t => { document.getElementById('bkmsg').textContent = t; };
+  const KEY = 'bwct.v2', BK = 'bwct.bk', msg = t => { document.getElementById('bkmsg').textContent = t; if(document.body.classList.contains('first')) document.getElementById('firstMsg').textContent = t; };
+  document.getElementById('addhome').hidden = !(/iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone);
   function last(){   /* when the last backup was made, and how many sessions are not in it */
     let t = 0, n = 0;
     try{ t = Number(localStorage.getItem(BK)) || 0; const d = JSON.parse(localStorage.getItem(KEY) || 'null'); n = d && Array.isArray(d.h) ? d.h.filter(h => h && h.ts > t).length : 0; }catch(err){}
@@ -128,21 +139,24 @@ rep("</body>", """<script>
   document.getElementById('bkfile').addEventListener('change', async ev => {
     const f = ev.target.files && ev.target.files[0];
     if(!f) return;
+    let busy = null; try{ busy = localStorage.getItem('bwct.run'); }catch(err){}
+    if(busy){ msg('Finish or end the session first, then restore.'); ev.target.value = ''; return; }
     try{
       const d = JSON.parse(await f.text());
       if(!d || typeof d !== 'object' || !d.s || typeof d.s !== 'object' || !Array.isArray(d.h)) throw new Error('not a backup');
       if(d.s.lv && typeof d.s.lv === 'object' && Object.keys(d.s.lv).some(k => typeof d.s.lv[k] !== 'string')) throw new Error('old backup');
       if(d.h.some(h => h && h.lv && Object.keys(h.lv).some(k => typeof h.lv[k] !== 'string'))) throw new Error('old backup');   /* levels saved by position, from before they had names */
-      let cur = null;
+      let cur = null, own = 0; const top = Math.max(0, ...d.h.map(h => h && h.ts || 0));   /* own: sessions only this phone has */
       try{ cur = JSON.parse(localStorage.getItem(KEY) || 'null'); }catch(err){}
       if(cur && Array.isArray(cur.h)){   /* keep sessions and walks already on this device */
         const seen = new Set(d.h.map(h => h && h.ts));
-        cur.h.forEach(h => { if(h && !seen.has(h.ts)) d.h.push(h); });
+        cur.h.forEach(h => { if(h && !seen.has(h.ts)){ d.h.push(h); own++; } });
         d.h.sort((p, q) => (p.ts || 0) - (q.ts || 0));
         d.w = Object.assign({}, cur.w || {}, d.w || {});
         d.y = Object.assign({}, cur.y || {}, d.y || {});
       }
       localStorage.setItem(KEY, JSON.stringify(d));
+      if(!own && top) try{ localStorage.setItem(BK, String(Math.max(Number(localStorage.getItem(BK)) || 0, top))); }catch(err){}   /* everything here is in that file */
       msg('Backup restored. Reloading.');
       setTimeout(() => location.reload(), 700);
     }catch(err){ msg('That file is not a backup from this app. Choose the .json file you saved here.'); ev.target.value = ''; }
@@ -152,7 +166,8 @@ rep("</body>", """<script>
        look for one whenever the app comes back into view, and reload once the new worker has taken over and nothing is in progress */
     const had = !!navigator.serviceWorker.controller; let fresh = false;
     const idle = () => { try{ if(localStorage.getItem('bwct.run')) return false; }catch(err){} const st = document.getElementById('stage'), a = document.activeElement;
-      return !document.body.classList.contains('running') && !(st && st.classList.contains('fin')) && !document.querySelector('.edin') && !(a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)); };
+      return !document.body.classList.contains('running') && !(st && st.classList.contains('fin')) && !document.querySelector('.edin') && !(a && (/^(SELECT|TEXTAREA)$/.test(a.tagName) || (a.tagName === 'INPUT' && /^(text|number)$/.test(a.type)))); };   /* a radio that was tapped is not typing */
+    document.addEventListener('visibilitychange', () => { const a = document.activeElement; if(document.hidden && a && a.tagName === 'SELECT') a.blur(); });
     const apply = () => { if(fresh && idle()){ fresh = false; location.reload(); } };
     navigator.serviceWorker.addEventListener('controllerchange', () => { if(had){ fresh = true; apply(); } });   /* not on the very first install */
     setInterval(apply, 20000);
@@ -161,7 +176,7 @@ rep("</body>", """<script>
       document.addEventListener('visibilitychange', () => {
         apply();
         if(document.hidden || Date.now() - asked < 600000) return;
-        asked = Date.now(); reg.update().catch(() => {});
+        asked = Date.now(); if(reg) reg.update().catch(() => {});
       });
     }).catch(() => {});
   });
