@@ -352,7 +352,7 @@ async function today(browser, url){
   await tap('#edit', 100); ok(/^1 round of 5 exercises · 3 min warm-up · 1 left out/.test(await txt('#detail')), 'Change today: ' + await txt('#detail'));
   await tap('#go'); await tap('#nextw'); ok(await txt('#eyebrow') === 'Round 1 of 1 · 1 of 5', 'the session runs with what was chosen');
   await p.reload(); await p.wait(500); ok(await txt('#eyebrow') === 'Round 1 of 1 · 1 of 5', 'and keeps it over a reload'); await tap('#go');
-  for(let i = 0; i < 30 && await txt('#go') !== 'Back to start'; i++){ if(/^Done/.test(await txt('#go'))) await tap('#go'); else { await p.clock.fastForward(61000); await p.wait(400); } }
+  for(let i = 0; i < 30 && await txt('#go') !== 'Back to start'; i++){ if(/^Done/.test(await txt('#go'))) await tap('#go'); else { await p.clock.fastForward(await txt('#go') === 'Skip rest' ? 61000 : 46000); await p.wait(400); } }
   const d = await p.store(), e = d.h[d.h.length - 1];
   ok(e.light === 'short' && e.rounds === 1 && !e.reps.squat && !e.partial && d.s.circ === 'b', 'saved as a short session, and the other circuit is next');
   ok(Object.keys(was.lv).every(k => was.lv[k] === d.s.lv[k]) && d.s.rounds === 3 && d.s.len === 6 && d.s.warm === 5 && !Object.keys(d.s.custom).length, 'no setting changed');
@@ -436,7 +436,7 @@ async function kept(browser, url){
   const old = { s:{ lv, holds:{ a:40, b:30 }, hold:40, circ:'a', rounds:3, rest:75, len:6, days:4, cues:'beeps', start:'strong', custom:{ b:['side', 'pike', 'hinge', 'row', 'squat'] }, look:'full', lookV:1, figV:1, big:0 }, h:[ses('2026-05-30T08:00:00', 'b', [9, 9, 9], { feel:2, note:'fine' }), ses('2026-06-01T08:00:00', 'a', [9, 9, 9], { lr:{ squat:[[9, 10], 0, 0] }, skip:['lunge'], from:{ push:'close' } })], w:{ '2026-06-02':45 }, y:{ '2026-05-31':12 } };
   old.h.forEach(h => { delete h.lv.rear; }); const copy = JSON.stringify([old.h, old.w, old.y, old.s.lv, old.s.holds, old.s.custom]);
   p = await open(browser, url, { now:'2026-06-03T10:00:00', data:old, run });
-  ok(await p.txt('#go') === 'Resume' && /^Rest · next 1 of 6 · round 2/.test(await p.txt('#eyebrow')) && await p.txt('#repN') === '40', 'a session in progress under the version before resumes, with the right number in the counter');
+  ok(await p.txt('#go') === 'Resume' && /^Rest · next: round 2/.test(await p.txt('#eyebrow')) && await p.txt('#repN') === '40', 'a session in progress under the version before resumes, with the right number in the counter');
   await p.tap('#go'); await p.tap('#go'); await p.tap('#go'); await p.tap('#end'); await p.tap('#end'); d = await p.store();
   ok(d.h.length === 3 && d.h[2].reps.squat.length === 2 && d.h[2].reps.plank[0] === 40, 'and is saved'); d.h.pop(); delete d.s.lv.rear;
   ok(JSON.stringify([d.h, d.w, d.y, Object.fromEntries(Object.keys(old.s.lv).map(k => [k, d.s.lv[k]])), d.s.holds, d.s.custom]) === copy && d.s.rest === 75 && d.s.days === 4, 'history, walks, yoga, levels, holds, own moves and settings from the version before are untouched'); await p.done();
@@ -536,6 +536,49 @@ async function tempo(browser, url){
   await p.done();
 }
 
+/* Things that went wrong once. */
+async function again(browser, url){
+  console.log('\nagain');
+  const mon = '2026-06-05T10:00:00', at = (h, s, o) => open(browser, url, Object.assign({ w:430, h:873, inset:34, now:mon, data:saved(h, Object.assign({ warm:0 }, s)) }, o || {})), two = [ses('2026-06-01T08:00:00', 'b', [9, 9, 9]), ses('2026-06-03T08:00:00', 'a', [11, 11, 11])];
+  const only = async (p, out) => { await p.tap('#edit', 50); for(const id of out) await p.tap('#line [data-id="' + id + '"]', 30); await p.click('#tr-1 + label'); await p.wait(50); await p.tap('#edit', 50); };
+  let p = await at(two, { tempo:1 });
+  await p.tap('#go'); await p.skip(8000); await p.tap('#go'); await p.skip(9000); await p.tap('#go');
+  ok(await p.txt('#go') === 'Skip rest' && !(await p.isVisible('#aim')) && await p.$eval('#fig', e => e.getBoundingClientRect().height) > 60, 'tempo: the tiles of the set are gone in the rest');
+  await p.tap('#go'); await p.skip(3000 - 1400 + 15 * 4000 + 600); await p.tap('#go'); ok((await p.run()).reps.push[0] === 15, 'tempo: Done right after the beep at the target counts the target');
+  await p.tap('#go'); await p.tap('#go'); await p.tap('#go'); await p.skip(200000); await p.tap('#go'); ok((await p.run()).reps.bridge === undefined || (await p.run()).reps.bridge[0] <= 12, 'tempo: a set nobody ended does not log a hundred reps'); await p.done();
+  p = await at(two, { tempo:1 }); await p.tap('#go', 0); await p.skip(3000 + 12 * 4000 + 1500);
+  ok(await p.txt('#detail') === 'Second leg', 'tempo: it has switched by itself'); await p.tap('#go', 300); ok(await p.txt('#detail') === 'Second leg', 'and a tap that came a moment late does not end the set');
+  await p.tap('#pause', 600); await p.tap('#go', 300); ok(await p.txt('#clock') !== 'Paused', 'but Resume always works'); await p.done();
+  const weak = ses('2026-06-03T08:00:00', 'a', { squat:[8, 8, 7] }, { lr:{ squat:[[10, 8], [10, 8], [9, 7]] } });
+  p = await at([two[0], weak], { tempo:1 }); await p.tap('#go', 0); ok(/start with the right/.test(await p.txt('#detail')), 'tempo: the weaker leg starts'); await p.skip(3000 + 8 * 4000 + 2500); await p.tap('#go', 0); await p.skip(5000 + 10 * 4000 + 2500); await p.tap('#go');
+  ok((await p.run()).lr.squat[0].join() === '10,8', 'and its reps are saved as the right leg: ' + JSON.stringify((await p.run()).lr.squat)); await p.done();
+  p = await at(two, { tempo:1 }); await only(p, ['plank', 'squat', 'lunge', 'bridge']); await p.tap('#go'); await p.tap('#go'); await p.tap('#go'); const shown = await p.txt('#repN'); await p.skip(20000); await p.tap('#go'); let h = (await p.store()).h;
+  ok(shown === '11' && h[h.length - 1].reps.back[0] === 11, 'the last set saves the number on its counter'); await p.done();
+
+  p = await at(two, {}); await p.tap('#go'); await p.tap('#go'); await p.tap('#back'); await p.tap('#swapx'); await p.tap('#go'); await p.tap('#end'); await p.tap('#end'); h = (await p.store()).h.pop();
+  ok(h.reps.side[0] > 0 && !((h.reps.squat || [])[0] > 0), 'Back, Swap, Done logs the set once, under the new move'); ok(/A strength day needs/.test(await p.txt('#facts')), 'a session too short to count says so'); await p.done();
+  p = await at(two, { lv:Object.assign({}, LV, { squat:'chair' }) }); await p.tap('#go'); await p.click('#harder'); await p.wait(120); await p.click('#harder'); await p.wait(600); ok((await p.store()).s.lv.squat === 'squat', 'a bounced double tap on Harder moves one level'); await p.done();
+  p = await at(two, {}); await p.tap('#go'); await p.tap('#go'); await p.tap('#split', 100); await p.tap('#repMinus2', 100); const n2 = await p.txt('#repN2'); await p.tap('#split', 100); await p.tap('#split', 100); ok(n2 === await p.txt('#repN2'), 'the second number comes back after a slip on Same both sides'); 
+  for(let i = 0; i < 6 && await p.txt('#go') !== 'Back to start'; i++){ await p.tap('#skipx', 600); await p.tap('#skipx', 600); }
+  h = (await p.store()).h.pop(); ok(h.partial && await p.txt('#eyebrow') === 'Ended early' && (await p.store()).s.circ === 'a', 'skipping everything after one set is not a finished workout'); await p.done();
+  p = await at(two, {}); for(let i = 0; i < 9; i++) await p.tap('#go'); await p.tap('#go'); for(let i = 0; i < 6 && await p.txt('#go') !== 'End hold'; i++) await p.tap('#go');
+  await p.wait(3000); await p.clock.fastForward(300000); await p.wait(400); ok(await p.txt('#clock') === 'Paused' && await p.txt('#go') === 'Resume', 'a hold with the phone asleep is paused, not logged in full'); await p.done();
+
+  p = await at(two, {}); await only(p, ['squat']); await p.reload(); await p.wait(400); ok(/^1 round of 5/.test(await p.txt('#detail')), 'Change today survives a reload');
+  await p.tap('#yoga'); await p.tap('#end'); await p.tap('#end'); await p.tap('#go'); ok(/^1 round of 5/.test(await p.txt('#detail')), 'and a yoga flow'); await p.jump('2026-06-06T10:00:00'); ok(/^3 rounds of 6/.test(await p.txt('#detail')), 'and is gone the next day'); await p.done();
+
+  p = await at([two[0], ses('2026-06-03T08:00:00', 'a', { squat:[12, 12, 12], push:[15, 15, 15] })], { circ:'a' }); await p.tap('#go'); await p.tap('#swapx');
+  for(let i = 0; i < 80 && await p.txt('#go') !== 'Back to start'; i++) await p.tap('#go');
+  ok(/Bulgarian/.test(await p.txt('#nextBox')), 'a level that is due stays due when the move was swapped for a day'); await p.tab('log'); await p.click('#applyAll'); await p.wait(100); await p.tab('timer'); ok(!/Same levels/.test(await p.txt('#facts')) && /Next time/.test(await p.txt('#facts')), 'the finish screen knows the changes made in Log: ' + await p.txt('#facts'));
+  await p.tab('log'); const was = Number(await p.txt('#resN')); await p.click('.ses .ltools button:first-child'); await p.wait(100); const v = Number(await p.inputValue('#ed-push-0')); await p.fill('#ed-push-0', String(v - 3)); await p.click('.ses .ltools button:first-child'); await p.wait(200); ok(Number(await p.txt('#resN')) === was - 3, 'and the reps corrected there'); await p.done();
+  const eased = ses('2026-06-04T08:00:00', 'a', { squat:[0, 11, 10] }, { from:{ squat:'bulgarian' } }); p = await at([ses('2026-06-01T08:00:00', 'a', { squat:[12, 12, 12] }), eased]); ok(!(await p.$('#up-squat')) && await p.$('#was-squat') !== null, 'made easier halfway: no advice to go straight back up, only the way back'); await p.done();
+  p = await at([ses('2026-04-20T08:00:00', 'a', { squat:[12, 12, 12] }), ses('2026-06-04T08:00:00', 'a', { squat:[6, 6] }, { light:'short', rounds:2 })]); ok(!(await p.$('#up-squat')), 'low reps after a break: no advice to go up'); await p.done();
+  const novice = Object.assign({}, LV, { lunge:'chair' }), first = ses('2026-06-04T08:00:00', 'a', { lunge:[8, 8, 8], back:[15, 15, 15] }), b15 = ses('2026-06-02T08:00:00', 'b', { row:[15, 15, 15] }); first.lv = novice;
+  p = await at([b15, first], { lv:novice, circ:'b' }); await p.tab('log'); const rows = await p.$$eval('#nextBox .nrow', v => v.map(r => [r.querySelector('b').textContent, r.querySelector('div span').textContent.slice(2)])); ok(rows.length === 3 && rows.every(x => x[0] !== x[1]) && /Circuit B[\s\S]*Circuit A/.test(await p.txt('#nextBox')), 'each change names two different things, under its circuit, the one up next first: ' + JSON.stringify(rows)); await p.done();
+  p = await at(two, {}); await p.tab('plan'); await p.click('#startBtn'); await p.wait(200); ok(await p.$eval('#startBox', e => { const b = e.getBoundingClientRect(); return b.top >= 44 && b.top < 400; }), 'Set starting levels shows the choices'); await p.done();
+  p = await at(two, {}); for(let i = 0; i < 3; i++) await p.tap('#go', i ? 1400 : 1400); await p.tap('#go'); await p.wait(300); ok(await p.isVisible('#cue') && (await p.txt('#cue')).length > 20, 'a rest says how to do the next move'); await p.done();
+}
+
 /* The voice and the screen lock, with stand-ins for both. */
 async function phone(browser, url){
   console.log('\nphone');
@@ -556,7 +599,7 @@ const PARTS = {
   tall: (b, u) => fits(b, u, 'tall', TALL, true),
   short: (b, u) => fits(b, u, 'short', SMALL, false),
   wide: (b, u) => fits(b, u, 'wide', WIDE, false),
-  tempo, advice, kept, today, phone, update,
+  tempo, advice, again, kept, today, phone, update,
 };
 const part = process.argv[2];
 if(part && !PARTS[part]){ console.log('no such part: ' + part + '. Use ' + Object.keys(PARTS).join(', ')); process.exit(1); }
@@ -564,7 +607,7 @@ if(part) server.listen(0, async () => {
   const url = `http://localhost:${server.address().port}/`;
   const browser = await chromium.launch();
   try{ await PARTS[part](browser, url); }
-  catch(err){ failed++; console.log('  FAIL crashed: ' + err.message + '\n' + (err.stack || '').split('\n').filter(l => /check\.js/.test(l))[0]); }
+  catch(err){ failed++; console.log('  FAIL crashed: ' + err.message + '\n' + (err.stack || '').split('\n').filter(l => /check\.js/.test(l)).slice(0, 3).join('\n')); }
   await browser.close(); server.close();
   process.exit(failed ? 1 : 0);
 });

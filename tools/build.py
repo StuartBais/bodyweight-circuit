@@ -166,7 +166,7 @@ rep("</body>", """<script>
        look for one whenever the app comes back into view, and reload once the new worker has taken over and nothing is in progress */
     const had = !!navigator.serviceWorker.controller; let fresh = false;
     const idle = () => { try{ if(localStorage.getItem('bwct.run')) return false; }catch(err){} const st = document.getElementById('stage'), a = document.activeElement;
-      return !document.body.classList.contains('running') && !(st && st.classList.contains('fin')) && !document.querySelector('.edin') && !(a && (/^(SELECT|TEXTAREA)$/.test(a.tagName) || (a.tagName === 'INPUT' && /^(text|number)$/.test(a.type)))); };   /* a radio that was tapped is not typing */
+      return !document.body.classList.contains('running') && !(st && (st.classList.contains('fin') || st.classList.contains('ed'))) && !document.querySelector('.edin') && !(a && (/^(SELECT|TEXTAREA)$/.test(a.tagName) || (a.tagName === 'INPUT' && /^(text|number)$/.test(a.type)))); };   /* a radio that was tapped is not typing */
     document.addEventListener('visibilitychange', () => { const a = document.activeElement; if(document.hidden && a && a.tagName === 'SELECT') a.blur(); });
     const apply = () => { if(fresh && idle()){ fresh = false; location.reload(); } };
     navigator.serviceWorker.addEventListener('controllerchange', () => { if(had){ fresh = true; apply(); } });   /* not on the very first install */
