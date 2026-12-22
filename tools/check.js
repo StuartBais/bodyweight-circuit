@@ -451,7 +451,6 @@ async function kept(browser, url){
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), cut = (a, b) => html.slice(html.indexOf(a), html.indexOf(b));
   const { CIRC, MORE } = new Function(cut('const CIRC = {', 'const ALL') + ';return {CIRC, MORE}')(), { DEMO } = new Function(cut('/* FIG-START', '/* FIG-END') + ';return {DEMO}')();
   const all = CIRC.a.concat(CIRC.b, MORE), keys = Object.fromEntries(all.map(e => [e.id, e.levels.map(l => l.k)]));
-  const SHIPPED = { squat:'chair squat split bulgarian pistol', push:'counter sofa floor close decline pike dclose archer', lunge:'chair reverse walking deficit slow', bridge:'bridge pause single thrust slideneg slide', back:'superman hold angel doorway tablebent table tablefeet', plank:'knee forearm taps long', side:'side cossack slow', pike:'sofa short pike raised slow', hinge:'morning chair sldl slow', row:'doorway tablebent table tablefeet', calf:'both single step slow', hollow:'deadbug tuck one hollow', rear:'angel pulldown' };
   ok(Object.keys(SHIPPED).every(id => keys[id] && SHIPPED[id].split(' ').every(k => keys[id].includes(k))), 'every level key that has shipped still exists');
   const gaps = all.flatMap(e => e.levels.filter(l => !DEMO[e.id] || !DEMO[e.id][l.k]).map(l => e.id + '.' + l.k)); ok(!gaps.length, 'every level has a figure ' + gaps.join(', '));
 }
@@ -571,12 +570,54 @@ async function again(browser, url){
   for(let i = 0; i < 80 && await p.txt('#go') !== 'Back to start'; i++) await p.tap('#go');
   ok(/Bulgarian/.test(await p.txt('#nextBox')), 'a level that is due stays due when the move was swapped for a day'); await p.tab('log'); await p.click('#applyAll'); await p.wait(100); await p.tab('timer'); ok(!/Same levels/.test(await p.txt('#facts')) && /Next time/.test(await p.txt('#facts')), 'the finish screen knows the changes made in Log: ' + await p.txt('#facts'));
   await p.tab('log'); const was = Number(await p.txt('#resN')); await p.click('.ses .ltools button:first-child'); await p.wait(100); const v = Number(await p.inputValue('#ed-push-0')); await p.fill('#ed-push-0', String(v - 3)); await p.click('.ses .ltools button:first-child'); await p.wait(200); ok(Number(await p.txt('#resN')) === was - 3, 'and the reps corrected there'); await p.done();
+  p = await at(two, {}); await only(p, []); await p.tap('#go'); for(let i = 0; i < 20 && !/6 of 6/.test(await p.txt('#eyebrow')); i++) await p.tap('#go'); await p.tap('#skipx', 700); await p.tap('#skipx', 700); h = (await p.store()).h.pop();
+  ok(!h.partial && /done/i.test(await p.txt('#eyebrow')) && (await p.store()).s.circ === 'b', 'one round with the last move skipped is a finished session'); await p.done();
+  p = await at(two, { tempo:1 }); await p.tap('#go', 0); await p.skip(15000); await p.clock.fastForward(180000); await p.wait(300); ok((await p.run()).s1 === 99, 'asleep on the first leg: the target is not credited'); await p.done();
+  p = await at(two, { tempo:1 }); await p.tap('#go', 0); await p.skip(3000 + 12 * 4000 + 1500); await p.tap('#end', 600); await p.tap('#end', 600); await p.tap('#go', 300); ok(await p.txt('#go') === 'Start workout', 'Back to start works right after a leg switch'); await p.done();
+  const full = r => ses('2026-06-01T08:00:00', 'a', { squat:r }), later = (r, o) => ses('2026-06-04T08:00:00', 'a', { squat:r }, o);
+  p = await at([full([12, 12, 12]), ses('2026-06-03T08:00:00', 'a', { squat:[0, 9, 8] }, { from:{ squat:'bulgarian' } }), later([9, 8, 0], { partial:true })]); ok(!(await p.$('#up-squat')), 'made easier, then a session ended early: still no way straight back up'); await p.done();
+  p = await at([full([10, 10, 10]), later([11, 11], { light:'short', rounds:2 })]); await p.tab('log'); ok(/6 more reps to move up/.test(await p.txt('body')), 'after a short session the advice still comes from the last full one'); await p.done();
+  p = await at([full([5, 5, 5]), later([4, 4], { light:'short', rounds:2 })]); ok(!!(await p.$('#up-squat')), 'and so does the offer to go easier'); await p.done();
   const eased = ses('2026-06-04T08:00:00', 'a', { squat:[0, 11, 10] }, { from:{ squat:'bulgarian' } }); p = await at([ses('2026-06-01T08:00:00', 'a', { squat:[12, 12, 12] }), eased]); ok(!(await p.$('#up-squat')) && await p.$('#was-squat') !== null, 'made easier halfway: no advice to go straight back up, only the way back'); await p.done();
   p = await at([ses('2026-04-20T08:00:00', 'a', { squat:[12, 12, 12] }), ses('2026-06-04T08:00:00', 'a', { squat:[6, 6] }, { light:'short', rounds:2 })]); ok(!(await p.$('#up-squat')), 'low reps after a break: no advice to go up'); await p.done();
   const novice = Object.assign({}, LV, { lunge:'chair' }), first = ses('2026-06-04T08:00:00', 'a', { lunge:[8, 8, 8], back:[15, 15, 15] }), b15 = ses('2026-06-02T08:00:00', 'b', { row:[15, 15, 15] }); first.lv = novice;
   p = await at([b15, first], { lv:novice, circ:'b' }); await p.tab('log'); const rows = await p.$$eval('#nextBox .nrow', v => v.map(r => [r.querySelector('b').textContent, r.querySelector('div span').textContent.slice(2)])); ok(rows.length === 3 && rows.every(x => x[0] !== x[1]) && /Circuit B[\s\S]*Circuit A/.test(await p.txt('#nextBox')), 'each change names two different things, under its circuit, the one up next first: ' + JSON.stringify(rows)); await p.done();
   p = await at(two, {}); await p.tab('plan'); await p.click('#startBtn'); await p.wait(200); ok(await p.$eval('#startBox', e => { const b = e.getBoundingClientRect(); return b.top >= 44 && b.top < 400; }), 'Set starting levels shows the choices'); await p.done();
   p = await at(two, {}); for(let i = 0; i < 3; i++) await p.tap('#go', i ? 1400 : 1400); await p.tap('#go'); await p.wait(300); ok(await p.isVisible('#cue') && (await p.txt('#cue')).length > 20, 'a rest says how to do the next move'); await p.done();
+}
+
+/* Level keys that have shipped: never rename or remove one, add new ones here. */
+const SHIPPED = { squat:'chair squat split bulgarian pistol', push:'counter sofa floor close decline pike dclose archer', lunge:'chair reverse walking deficit slow', bridge:'bridge pause single thrust slideneg slide', back:'superman hold angel doorway tablebent table tablefeet', plank:'knee forearm taps long', side:'side cossack slow', pike:'sofa short pike raised slow', hinge:'morning chair sldl slow', row:'doorway tablebent table tablefeet', calf:'both single step slow', hollow:'deadbug tuck one hollow', rear:'angel pulldown' };
+
+/* Every level of every move, in the set and in the rest before it: nothing drawn over anything else. */
+async function moves(browser, url){
+  console.log('\nmoves');
+  const sizes = [[430, 932, 34], [430, 873, 34], [393, 793, 34], [390, 797, 34], [375, 647, 0], [932, 430, 21, 59], [844, 390, 21, 47], [667, 375, 0]];
+  const jobs = []; sizes.forEach(z => ['a', 'b'].forEach(c => [0, 1, 2, 3, 4].forEach(i => jobs.push({ z, c, i, tempo:(i + (c === 'b' ? 1 : 0)) % 2 })))); const bad = {}; let seen = 0;
+  const one = async ({ z, c, i, tempo }) => {
+    const [w, h, inset, side] = z, lv = {}; Object.keys(SHIPPED).forEach(id => { const l = SHIPPED[id].split(' '); lv[id] = l[Math.min(i, l.length - 1)]; });
+    const p = await open(browser, url, { w, h, inset, side, now:'2026-06-05T10:00:00', data:saved([ses('2026-06-01T08:00:00', 'a', [9, 9, 9]), ses('2026-06-02T08:00:00', 'b', [9, 9, 9])], { warm:0, circ:c, lv, tempo }) });
+    await p.tap('#go', 60);
+    for(let k = 0; k < 22; k++){
+      const go = await p.txt('#go'); if(await p.txt('#eyebrow').then(t => /round 2/i.test(t))) break;
+      for(const t of go === 'Skip rest' ? [0] : [0, 1300, 1100]){
+        if(t) await p.skip(t, 30);
+        const r = await p.evaluate(() => {
+          const box = id => { const e = document.getElementById(id), b = e.getBoundingClientRect(); return b.width && b.height && !e.hidden && getComputedStyle(e).visibility !== 'hidden' ? b : null; }, out = [], over = (a, b, m) => a && b && a.left < b.right - 1 && b.left < a.right - 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > m;
+          const dg = box('digits'); ['lvl', 'cue', 'rw', 'just'].forEach(i => { if(over(dg, box(i), 1)) out.push('digits over ' + i); });
+          ['pause', 'back', 'end', 'go'].forEach(i => { const b = box(i); if(b && (b.bottom > innerHeight + 1 || b.right > innerWidth + 1)) out.push(i + ' off screen'); });
+          const svg = document.getElementById('fig'), m = svg.getScreenCTM(), paths = [...svg.querySelectorAll('path')].filter(e => e.id !== 'fgProps' && e.id !== 'fgGhost');
+          if(box('fig')) ['nextUp', 'setTime', 'tempoW'].forEach(i => { const b = box(i); if(!b) return; let n = 0; const inv = m.inverse(); for(let x = b.left + 1; x < b.right; x += 3) for(let y = b.top + 3; y < b.bottom - 3; y += 3){ const q = new DOMPoint(x, y).matrixTransform(inv); if(paths.some(e => e.isPointInFill(q))) n++; } if(n > 2) out.push('figure over ' + i + ' (' + n + ')'); });
+          return out;
+        });
+        seen++; for(const x of r){ const key = w + 'x' + h + ' ' + (tempo ? 'tempo ' : '') + await p.txt('#title') + ' / ' + go + ': ' + x; bad[key] = 1; if(process.env.SHOTS) await p.screenshot({ path:process.env.SHOTS + '/' + key.replace(/[^\w]+/g, '-') + '.png' }); }
+      }
+      if(go === 'Skip rest') await p.skip(1400); await p.tap('#go', 60);
+    }
+    if(p.errs.length) bad['error: ' + p.errs[0]] = 1; await p.context().close();
+  };
+  await Promise.all([0, 1, 2, 3, 4, 5].map(async () => { while(jobs.length) await one(jobs.shift()); }));
+  ok(!Object.keys(bad).length && seen > 1000, 'every level of every move at eight sizes: ' + seen + ' screens' + Object.keys(bad).map(k => '\n       ' + k).join(''));
 }
 
 /* The voice and the screen lock, with stand-ins for both. */
@@ -599,7 +640,7 @@ const PARTS = {
   tall: (b, u) => fits(b, u, 'tall', TALL, true),
   short: (b, u) => fits(b, u, 'short', SMALL, false),
   wide: (b, u) => fits(b, u, 'wide', WIDE, false),
-  tempo, advice, again, kept, today, phone, update,
+  tempo, advice, again, moves, kept, today, phone, update,
 };
 const part = process.argv[2];
 if(part && !PARTS[part]){ console.log('no such part: ' + part + '. Use ' + Object.keys(PARTS).join(', ')); process.exit(1); }

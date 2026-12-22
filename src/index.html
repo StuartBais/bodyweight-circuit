@@ -103,6 +103,7 @@ body:not([data-view="timer"]) [data-v="timer"],body:not([data-view="plan"]) [dat
 .show.solo .fig svg{width:auto;height:150px;max-width:100%}
 .tempo{position:absolute;right:0;bottom:0;font:800 1.75rem/1 var(--display);letter-spacing:.03em;text-transform:uppercase;font-variant-numeric:tabular-nums}   /* what the tempo beep means, for when the sound is off */
 .tempo:empty{display:none}
+.show.solo .fig.clear{padding-top:var(--clear)!important} .show.nonext .nextup{visibility:hidden}   /* this move would reach into the text above it: clearFig() */
 .settime{position:absolute;top:0;right:0;font:800 1.75rem/1 var(--display);letter-spacing:.03em;text-transform:uppercase;font-variant-numeric:tabular-nums}
 .nextup{position:absolute;top:2.1rem;right:0;max-width:48%;text-align:right;text-wrap:balance;font-size:.8125rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;line-height:1.25}
 .cue{margin:0;min-height:2.9em;max-width:34ch}
@@ -253,7 +254,6 @@ html[data-look="full"]{height:100%}
   :root[data-look="full"][data-fill] .show.duo .fig svg,:root[data-look="full"][data-fill] .show.solo .fig svg{width:100%;height:100%;max-height:240px;aspect-ratio:auto}
   :root[data-look="full"][data-fill] .show.duo .digits,:root[data-look="full"][data-fill] .show.nums .digits{font-size:min(40vw,17vh,12rem);justify-content:center;margin-left:0}
   :root[data-look="full"][data-fill] .show.nums{justify-items:center}
-  :root[data-look="full"][data-fill] .show.solo .fig.clear{padding-top:3.3rem}   /* this move would reach into the text at the top right */
   :root[data-look="full"][data-fill] .settime,:root[data-look="full"][data-fill] .tempo{font-size:2.25rem}
   :root[data-look="full"][data-fill] .tempo{top:0;left:0;right:auto;bottom:auto}
   :root[data-look="full"][data-fill] .reps output{font-size:5.25rem}
@@ -275,8 +275,9 @@ html[data-look="full"]{height:100%}
   :root[data-look="full"][data-fill] .stage.logging .show.duo{grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-items:center;justify-items:stretch;gap:10px}
   :root[data-look="full"][data-fill] .stage.logging .show.duo .fig{order:0;align-items:center}
   :root[data-look="full"][data-fill] .stage.logging .show.duo .fig svg{height:auto;max-height:100%}
-  :root[data-look="full"][data-fill] .stage.logging .show.duo .digits{font-size:min(27vw,8rem);margin:0 0 0 -.03em}
+  :root[data-look="full"][data-fill] .stage.logging .show.duo .digits{font-size:min(27vw,11.5vh,8rem);margin:0 0 0 -.03em}
 }
+@media (max-width:899px) and (min-height:721px) and (max-height:829px){:root[data-look="full"][data-fill] .stage.logging .cue{display:none}}   /* no height for it here: the set itself shows it */
 @media (max-width:899px) and (min-height:760px){:root[data-look="full"][data-fill] .stage.logging h1{font-size:clamp(2.6rem,12.5vw,3.5rem)}}
 @media (max-width:899px) and (max-height:720px){
   :root[data-look="full"][data-fill] .primary{min-height:52px}
@@ -295,7 +296,8 @@ html[data-look="full"]{height:100%}
   .stage>.cue{grid-column:1;grid-row:7/9;align-self:end;min-height:0;font-size:.9375rem;max-width:none}
   .stage .detail{font-size:.9375rem} .stage.pos .detail{font-size:1.75rem}
   .stage .lvl:not([hidden]):not(#feel){display:grid;grid-template-columns:repeat(4,1fr)}
-  .stage.work h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stage.work h1,.stage.logging h1{min-height:1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stage.logging .detail{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .stage .just{margin:0;min-height:44px}
   .aim p{padding:8px 4px;gap:4px}.aim b,.aim.three b{font-size:3rem}.aim span{font-size:.6875rem}
   .stage .rw .reps output,:root .rw.two .reps output{font-size:2.75rem}.stage .rw .reps button,:root .rw.two .reps button{width:52px;height:44px;border-radius:14px}
@@ -842,7 +844,7 @@ const WARM = [
   {n:'Hip hinge', demo:'hinge', cue:'Hands on hips. Push your hips back and keep your back flat.'},
   {n:'Step-back lunge', demo:'step', cue:'Small steps back, alternating legs. Stay shallow.'},
   {n:'Easy incline push-up', demo:'incline', cue:'Hands on a counter. Slow, easy reps. Stop well before it gets hard.'},
-  {n:'Side step', demo:'side', cue:'Hands on hips. Step wide to one side, sit back a little, then push back up. Swap sides each time. Stay shallow.'}   /* before circuit B; added last because a stored session refers to moves by number */
+  {n:'Side step', demo:'side', cue:'Hands together at your chest. Step wide to one side, sit back a little, then push back up. Swap sides each time. Stay shallow.'}   /* before circuit B; added last because a stored session refers to moves by number */
 ];
 const COOL = [   /* four 45-second stretches, offered after a finished session */
   {n:'Chest stretch', demo:'chest', cue:'Forearm on a door frame, elbow at shoulder height. Turn your body away. Switch arms at the beep.', half:'Switch arms.'},
@@ -1288,7 +1290,7 @@ function enter(){
   const t = now();
   if(run.pa !== null){ run.pt += t - run.pa; run.pa = t; }   /* a paused session stays paused on the new step */
   run.t0 = t; run.sp = 0; run.extra = 0; run.lb = ''; run.hf = 0; run.ten = -1; figDir = 1;
-  run.side = 0; run.s1 = 0; run.tb = 0; run.lead = 3; run.tp = ''; run.touch = 0; run.n2was = null;
+  guard = 0; run.side = 0; run.s1 = 0; run.tb = 0; run.lead = 3; run.tp = ''; run.touch = 0; run.n2was = null;
   lastStep = t; armed = 0; skipArm = 0; if(armT) clearTimeout(armT);
   const s = run.steps[run.i], e = s.x != null ? EX[s.x] : null, L = e ? lvl(e) : null;
   run.first = s.k === 'work' ? firstSide(e) : 'left';
@@ -1385,7 +1387,7 @@ function tempoTick(s){
   const tag = (run.side || 0) + ':' + tp.n + (tp.up ? 'u' : 'd'); if(run.tp === tag) return;
   run.tp = tag;
   const n = repsOf(L, tp.n), whole = !tp.up && tp.n > 0 && (!L.alt || tp.n % 2 === 0);
-  if(whole && n >= L.hi && legs(L) && !run.side){ switchSide(L.hi); return; }
+  if(whole && n >= L.hi && legs(L) && !run.side){ switchSide(n > L.hi + 1 ? 99 : L.hi); return; }   /* the count ran on while the phone slept: 99 is no count, and fromTempo() leaves the number alone */
   if(whole && n === L.hi){ beep(988, 150); flashUntil = now() + 420; } else beep(tp.up ? 700 : 440, 90, 0.12);
   if(whole && (n === L.lo || n === L.hi)) speak(String(n));
 }
@@ -1432,7 +1434,8 @@ function skipToday(){   /* drop one exercise from the rest of this session; the 
   if(!run) return;
   const s = run.steps[run.i], cur = s.k === 'work', n = s.k === 'rest' ? run.steps[run.i + 1] : cur ? s : null;
   if(!n) return;
-  const x = n.x, id = EX[x].id, end = () => finish(Object.values(run.reps).reduce((c, a) => c + a.filter(v => v > 0).length, 0) >= EX.length);   /* everything skipped after less than a round is a session ended early */
+  const x = n.x, id = EX[x].id;
+  const end = () => { const sets = Object.values(run.reps).reduce((c, a) => c + a.filter(v => v > 0).length, 0); finish(sets >= EX.length || (sets * 2 >= EX.length && EX.some(e => run.skip[e.id] == null))); };   /* everything skipped after a set or two is a session ended early */
   if(run.skip[id] == null) run.skip[id] = n.r;
   run.steps = run.steps.filter((t, i) => i <= run.i || t.k === 'warm' || t.x !== x);
   while(run.steps.length - 1 > run.i - (cur ? 1 : 0) && run.steps[run.steps.length - 1].k === 'rest') run.steps.pop();
@@ -1473,7 +1476,15 @@ function bestAt(e, h){   /* if the highest single round at this level is in this
   return prev > 0 && m > prev ? prev : 0;
 }
 const bestsOf = (h, list) => list.map(e => ({n:nm(e, byKey(e, h.lv[e.id]) || lvl(e)), was:bestAt(e, h), now:Math.max(0, ...(h.reps[e.id] || []))})).filter(b => b.was);
+function judge(f, h, list){   /* what the finish screen says about a session, once it is in H */
+  const did = (x, e) => (x.reps[e.id] || []).some(v => v > 0), old = H.filter(x => x !== h && x.ts < h.ts);
+  f.tot = sumReps(h, list); f.few = !counts(h); f.bests = bestsOf(h, list); f.week = weekDone(trained());
+  f.fresh = list.filter(e => did(h, e) && old.some(x => did(x, e)) && !old.some(x => did(x, e) && x.lv[e.id] === h.lv[e.id])).map(e => nm(e, byKey(e, h.lv[e.id]) || lvl(e)));
+  Object.assign(f, compare(h, list));
+}
+function rejudge(){ const h = fin && !fin.cool && H.find(x => x.ts === fin.ts); if(h) judge(fin, h, listOf(h)); }   /* after reps were corrected in Log */
 function finish(complete){
+  guard = 0;
   const dur = Math.round(totalMs() / 1000);
   if(run.cool){
     const yoga = !!run.yoga, ok = complete && (!yoga || dur >= 300); let logged = false;
@@ -1505,13 +1516,8 @@ function finish(complete){
   let kept = true;
   if(any){
     td = {day:'', rounds:0, out:[]}; keepTd();
-    f.tot = sumReps(entry, done); f.few = !counts(entry);
-    f.bests = bestsOf(entry, done);
-    const did = (h, e) => (h.reps[e.id] || []).some(v => v > 0);
-    f.fresh = done.filter(e => did(entry, e) && H.some(h => did(h, e)) && !H.some(h => did(h, e) && h.lv[e.id] === entry.lv[e.id])).map(e => nm(e, lvl(e)));
-    Object.assign(f, compare(entry, done));
     H.push(entry); H.sort((p, q) => p.ts - q.ts); kept = save();
-    f.week = weekDone(trained()); f.goal = S.days;
+    judge(f, entry, done); f.goal = S.days;
     f.bk = 0; try{ if(complete && backupDue() && now() - (Number(localStorage.getItem('bwct.bkn')) || 0) > 7 * 86400000){ f.bk = backupDue(); localStorage.setItem('bwct.bkn', String(now())); } }catch(err){}   /* said once a week at most */
   }
   f.saved = any && kept; f.failed = any && !kept; fin = f;
@@ -1594,11 +1600,29 @@ function figFrame(ts){
   }
   figRaf = requestAnimationFrame(figFrame);
 }
-function clearFig(dm, cut){   /* during a set the time and the next move are written at the top right: if the body would reach in there, the figure starts below them */
-  const f = $('fig'), tx = $('nextUp').getBoundingClientRect(); f.classList.remove('clear'); if(!$('show').classList.contains('solo') || !tx.width) return;
-  const b = f.getBoundingClientRect(), k = Math.min(b.width / 220, b.height / (140 - cut)), x0 = b.left + (b.width - 220 * k) / 2, y0 = b.bottom - (140 - cut) * k;
-  const hit = [0, 0.25, 0.5, 0.75, 1].some(u => { const q = solve(dm, u, 0.25); return ['H', 'S', 'E', 'Wd', 'P', 'K', 'F2'].some(j => q[j] && x0 + (q[j][0] + 9) * k > tx.left && y0 + (q[j][1] - 9 - cut) * k < tx.bottom); });
-  f.classList.toggle('clear', hit);
+let clearKey = '';
+function clearFig(mir){   /* runs once the panel is laid out: a body that would reach into the text above it moves left, or starts below the text where there is height */
+  const f = $('fig'), box = $('figBox'), solo = !!figDm && $('show').classList.contains('solo');
+  const key = solo ? [figKey, mir, innerWidth, innerHeight, $('plus').hidden, $('back').hidden, $('stage').className.replace(/ (stepin|flash|paused)/g, ''), $('title').textContent, $('nextUp').textContent, $('awake').hidden, $('aim').hidden, $('reps2').hidden, S.tempo].join('|') : '';
+  if(key === clearKey) return; clearKey = key;
+  const show = $('show'), cut = figDm ? figTop(figDm) : 0, J = {H:9, S:10, S1:6, S2:6, P:9, K:6, K2:6, F:10, F2:10, E:5, E2:5, Wd:5, Wd2:5};
+  const move = d => { if(figDm) setA('fig', 'viewBox', (mir ? -d : d) + ' ' + cut + ' 220 ' + (140 - cut)); };   /* d: units to the left; the second side is mirrored */
+  move(0); box.classList.remove('clear'); show.classList.remove('nonext'); if(!solo) return;
+  const st = $('setTime').getBoundingClientRect(), tx = $('nextUp').getBoundingClientRect(), bx = box.getBoundingClientRect(); if(!st.width){ clearKey = ''; return; }
+  let words = [st, tx].filter(w => w.width); const s = run && run.steps[run.i];
+  if(s && s.k === 'work' && tempoOn(EX[s.x]) && getComputedStyle($('tempoW')).left === '0px') words.push({left:bx.left, right:bx.left + 112, bottom:st.bottom});   /* the tempo word, at the top left */
+  const pts = []; [0, 0.25, 0.5, 0.75, 1].forEach(u => [0, 0.25, 0.5, 0.75].forEach(tau => { const q = solve(figDm, u, tau); Object.keys(J).forEach(j => { if(q[j]) pts.push([mir ? 220 - q[j][0] : q[j][0], q[j][1], J[j]]); }); }));
+  let px = 0; const prop = []; (figDm.props || '').replace(/([MLHV])\s*(-?[\d.]+)(?:[ ,]+(-?[\d.]+))?/g, (m, c, a, b) => { if(c !== 'V') px = Number(a); const y = Number(c === 'V' ? a : b); if(c !== 'H' && y) prop.push([mir ? 220 - px : px, y, 3]); return m; });
+  const best = all => {   /* the smallest move that keeps the body clear of the words, or null */
+    const b = f.getBoundingClientRect(), k = Math.min(b.width / 220, b.height / (140 - cut)), slack = (b.width - 220 * k) / 2 / k + 8;
+    for(let d = 0; d <= slack; d += 2) for(const e of d ? [d, -d] : [0]) if(!all.some(([x, y, r]) => { const X = b.left + b.width / 2 + (x - 110 - e) * k, Y = b.bottom - (140 - y) * k; return words.some(w => X + r * k > w.left && X - r * k < w.right && Y - r * k < w.bottom); })) return e;
+    return null;
+  };
+  let d = best(pts.concat(prop)); if(d === null) d = best(pts); if(d !== null){ move(d); return; }
+  const need = Math.ceil(Math.max(...words.map(w => w.bottom)) - bx.top) + 4;
+  if(bx.height - need >= 56){ box.style.setProperty('--clear', need + 'px'); box.classList.add('clear'); return; }
+  show.classList.add('nonext'); words = words.filter(w => w !== tx);   /* no room for both: the rest says what comes next */
+  d = best(pts); if(d !== null) move(d);
 }
 function setFig(key, dm, name){
   if(key === figKey) return;
@@ -1607,7 +1631,6 @@ function setFig(key, dm, name){
   setA('fig', 'aria-label', name + (still ? ', picture' : ', moving picture'));
   $('fgProps').setAttribute('d', FLOOR + (dm.props || ''));
   const cut = figTop(dm); $('fig').setAttribute('viewBox', '0 ' + cut + ' 220 ' + (140 - cut));
-  clearFig(dm, cut);
   const gh = $('fgGhost');
   if(still){
     const top = figPaths(dm, 0, 0.25);
@@ -1705,7 +1728,7 @@ function finFacts(f, ch){   /* at most three rows about the session that just en
   const r = [], bests = (f.bests || []).filter(b => b && b.n), fresh = f.fresh || [];
   if(f.left) r.push(['Saved', 'You left this session open, so it was saved up to your last set.']);
   if(bests.length) r.push(['Best yet', list2(bests.map(b => b.n + ' ' + b.now + ' (was ' + b.was + ')'), bests.length === 2 ? 2 : 1)]);
-  const h = H.find(x => x.ts === f.ts), names = (undo ? undo.done.filter(d => !f.ids || f.ids.includes(d.id)).map(d => d.full) : []).concat(ch.map(chName));   /* changes already made in Log are still next time's */
+  const h = H.find(x => x.ts === f.ts), names = (undo ? undo.done.filter(d => !d.id || !f.ids || f.ids.includes(d.id)).map(d => d.full) : []).concat(ch.map(chName));   /* changes already made in Log are still next time's */
   if(names.length) r.push(['Next time', list2(names, 2)]); else if(!f.partial) r.push(['Next time', h && (f.ids || []).some(id => S.lv[id] !== h.lv[id]) ? 'The levels you set' : 'Same levels for circuit ' + (h && h.c === 'b' ? 'B' : 'A')]);
   if(fresh.length) r.push(['New level', 'First session at ' + list2(fresh, 1)]);
   if(f.goal) r.push(['This week', f.few ? 'Saved. A strength day needs a full round of sets.' : f.week + ' of ' + f.goal + ' strength sessions']);
@@ -1805,7 +1828,7 @@ function render(){
   setH('cool', !(!run && fin && !fin.cool && !fin.cooled && !fin.partial));
   setH('toLog', !(!run && fin && !fin.cool && (fin.saved || fin.failed))); setT('toLog', ch.length ? 'See ' + ch.length + (ch.length === 1 ? ' change' : ' changes') : 'Open Log');
   if(run && S.big) mode = 'nums';   /* large timer instead of the figure */
-  const shc = 'show ' + mode; if($('show').className !== shc) $('show').className = shc; setT('nextUp', nextUp); setT('setTime', setTime);
+  const shc = 'show ' + mode; if($('show').className.replace(' nonext', '') !== shc) $('show').className = shc; setT('nextUp', nextUp); setT('setTime', setTime);
   const tp = tempoAt(); setT('tempoW', !tp || tp.lead ? '' : tp.up ? 'Up' : 'Lower ' + (3 - Math.floor(tp.c)));
   setT('eyebrow', eyebrow); setT('clock', clock); setT('title', title); setT('detail', detail); setH('detail', !detail); setT('cue', cue); setT('go', primary);
   setDigits(digits, !!(s && s.dur != null && run.pa === null && s.dur + run.extra - stepMs() / 1000 <= 3));
@@ -1841,6 +1864,7 @@ function render(){
   setH('end', !run); setT('end', armed ? 'End?' : 'End'); $('end').classList.toggle('armed', !!armed);
   setA('end', 'aria-label', armed ? 'End? Tap again to end the session' : 'End session');
   if(run) EX.forEach(e => { const li = $('row-' + e.id); if(li) li.classList.toggle('cur', e.id === curId); });
+  clearFig(!!(run && run.side));
 }
 const mk = (tag, cls, text) => { const n = document.createElement(tag); if(cls) n.className = cls; if(text != null) n.textContent = text; return n; };
 let planEdit = false, startShow = false, startArm = '', startArmAt = 0, startArmT = null, planC = '';   /* planC: the circuit Plan is showing; empty means the one up next */
@@ -1997,13 +2021,18 @@ const solid = h => !h.partial && !h.light;
 function newestWith(e){ for(let i = H.length - 1; i >= 0; i--) if((H[i].reps[e.id] || []).some(v => v > 0)) return H[i]; return null; }
 function adviceSrc(e, h){   /* the session to judge by: this one if it was full, else the last full one at the same level */
   if(!h || (solid(h) && fullAt(e, h))) return h;
-  const f = h.from && h.from[e.id]; if(f && byKey(e, f) && rank(e, f) > rank(e, h.lv[e.id])) return null;   /* made easier halfway: an old full session at this level is no reason to go straight back up */
-  if(h.light === 'short' && (h.reps[e.id] || []).some(v => v > 0 && v < (e.timed ? h.hold : (byKey(e, h.lv[e.id]) || lvl(e)).hi))) return null;   /* the same after a break */
-  for(let i = H.indexOf(h) - 1; i >= 0; i--){ const x = H[i]; if(solid(x) && fullAt(e, x) && x.lv[e.id] === h.lv[e.id] && (!e.timed || x.hold === h.hold)) return x; }
+  const lv = h.lv[e.id], goal = e.timed ? h.hold : (byKey(e, lv) || lvl(e)).hi; let low = false;
+  for(let i = H.indexOf(h); i >= 0; i--){
+    const x = H[i], a = (x.reps[e.id] || []).filter(v => v > 0), f = x.from && x.from[e.id]; if(!a.length) continue;
+    if(x.lv[e.id] !== lv || (e.timed && x.hold !== h.hold)) return null;   /* another level since: older sessions say nothing now */
+    if(solid(x) && fullAt(e, x)) return low && x.reps[e.id].slice(0, x.rounds).every(v => v >= goal) ? null : x;
+    if(f && byKey(e, f) && rank(e, f) > rank(e, lv)) return null;   /* made easier halfway: no reason to go straight back up */
+    if(x.light === 'short' && a.some(v => v < goal)) low = true;   /* under the target since, after a break: no moving up on an older session */
+  }
   return null;
 }
 function advise(e, h){   /* kind: lv, hold or rest (a change, with n its name and act its action), top, or stay; t: the reason in words; gap: reps still missing to move up */
-  if(!h) return {kind:'stay', t:'Do one full session at this level first.'};
+  if(!h) return {kind:'stay', t:'Do one full session at this level next.'};
   const L = byKey(e, h.lv[e.id]) || lvl(e), a = (h.reps[e.id] || []).slice(0, h.rounds), ni = stepLv(e, L.k, 1), nx = ni ? byKey(e, ni) : null, pi = stepLv(e, L.k, -1);
   const whole = !h.partial && fullAt(e, h), same = S.lv[e.id] === L.k;
   const go = (kind, dir, n, t, set, can, act) => set ? {kind:'stay', t:'Next time: ' + n + '.'} : can ? {kind, dir, n, t, act} : {kind:'stay', t:'Next time: ' + nm(e, lvl(e)) + (e.timed ? ', ' + holdOf(e) + ' seconds' : '') + '.'};
@@ -2036,7 +2065,7 @@ function changes(){   /* what to change before next time, each exercise once, fr
   });
   return out;
 }
-const twin = e => ALL.some(x => x !== e && lvl(x).n === lvl(e).n) ? ' (circuit ' + circOf(e).toUpperCase() + ')' : '';   /* both circuits can hold a move of the same name */
+const twin = e => ALL.some(x => x !== e && lvl(x).n === lvl(e).n) ? ' (' + (MORE.includes(e) ? e.name.toLowerCase() : 'circuit ' + circOf(e).toUpperCase()) + ')' : '';   /* two moves can have a level of the same name */
 function closest(list){   /* up to two moves nearest to the next level */
   return list.map(e => { const h = newestWith(e), ad = h && h.lv[e.id] === S.lv[e.id] ? advise(e, adviceSrc(e, h)) : {}; return {n:lvl(e).n + (list === ALL ? twin(e) : ''), gap:ad.gap, ok:ad.next}; }).filter(c => c.ok && c.gap > 0 && c.gap <= 6).sort((p, q) => p.gap - q.gap).slice(0, 2);
 }
@@ -2102,8 +2131,9 @@ function nextBox(box){   /* the changes for next time in one card: one button ea
     const b = mk('button', '', 'Change'), rest = c.ad.kind === 'rest'; b.type = 'button'; b.id = 'up-' + c.e.id; b.setAttribute('aria-label', 'Change to ' + c.ad.n); b.addEventListener('click', () => make([c]));
     return {e:c.e, rest, a:undoName(c), b:(c.ad.kind === 'hold' ? 'hold ' : '') + c.ad.n, btn:b};
   }));
-  const mine = plan(S.circ, S.len), other = S.circ === 'a' ? 'b' : 'a';   /* the circuit up next comes first */
-  const groups = [[S.circ, rows.filter(r => !r.rest && mine.includes(r.e))], [other, rows.filter(r => !r.rest && !mine.includes(r.e))], ['', rows.filter(r => r.rest)]].filter(g => g[1].length);
+  const mine = plan(S.circ, S.len), other = S.circ === 'a' ? 'b' : 'a', theirs = plan(other, S.len);   /* the circuit up next comes first */
+  const circ = e => mine.includes(e) ? S.circ : theirs.includes(e) ? other : (newestWith(e) || {}).c === 'b' ? 'b' : 'a';   /* a move in neither goes with the session it came from */
+  const groups = [[S.circ, rows.filter(r => !r.rest && circ(r.e) === S.circ)], [other, rows.filter(r => !r.rest && circ(r.e) === other)], ['', rows.filter(r => r.rest)]].filter(g => g[1].length);
   groups.forEach(([c, l]) => {
     if(c) card.appendChild(mk('p', 'ngrp', 'Circuit ' + c.toUpperCase()));
     l.forEach(x => { const r = mk('div', 'nrow'), t = mk('div'); t.append(mk('b', '', x.a), mk('span', '', '→ ' + x.b)); r.append(t, x.btn); card.appendChild(r); });
@@ -2192,7 +2222,7 @@ function lastBlock(box, h, old){   /* old: an earlier session, shown without adv
         h.reps[e.id] = vals.slice(0, len);
       });
       const nt = ($('ed-note') ? $('ed-note').value : '').trim().slice(0, 140); if(nt) h.note = nt; else delete h.note;
-      editTs = 0; if(fin && fin.ts === h.ts && !fin.cool){ fin.tot = sumReps(h, list); fin.bests = bestsOf(h, list); fin.few = !counts(h); Object.assign(fin, compare(h, list)); }
+      editTs = 0; rejudge();
       save(); renderLast(); renderWeek(); render();
     });
     tool('Cancel', () => { editTs = 0; renderLast(); });
@@ -2204,7 +2234,7 @@ function lastBlock(box, h, old){   /* old: an earlier session, shown without adv
       if(now() - delAt < 500) return;   /* a bounced double tap must not delete */
       if(delT) clearTimeout(delT); delTs = 0;
       const i = H.indexOf(h); if(i >= 0) H.splice(i, 1);
-      if(fin && fin.ts === h.ts) fin = null;
+      if(fin && fin.ts === h.ts) fin = null; else rejudge();
       save(); renderLast(); renderWeek(); render();
     });
   }
