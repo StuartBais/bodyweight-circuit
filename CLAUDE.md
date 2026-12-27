@@ -1,4 +1,4 @@
-# Training app (it began as a bodyweight circuit timer): notes for Claude Code
+# Allround (it began as a bodyweight circuit timer): notes for Claude Code
 
 Read this before changing anything. It is the standing brief, so the owner does not have to repeat it.
 
@@ -32,6 +32,7 @@ What that means for every change:
 | `tools/build.py` | Builds the installable app from the source page. Python standard library only. |
 | `tools/check.js` | Automated run-through of the built app in a headless browser (needs Node and Playwright). Not part of the app. |
 | `tools/splash.js` | Draws the iPhone start-up screens into `icons/splash/` (needs Node and Playwright). Run only when the look changes. |
+| `tools/icon.svg`, `tools/icon.js` | The app icon, and the script that draws it into `icons/` (needs Node and Playwright). Run it after changing the drawing, then build. |
 | `index.html`, `sw.js`, `manifest.webmanifest` | Build output. Never edit by hand; rebuild instead. |
 | `fonts/`, `icons/` | Bundled assets, precached by the service worker (except `icons/splash/`, which iOS fetches itself when the app is added to the home screen). |
 | `.nojekyll` | Makes GitHub Pages serve the files as they are. |
@@ -115,6 +116,7 @@ Stored in `localStorage` under the key `bwct.v2` as `{ s, h, w, y, g, x, f }`. `
 - Keeping the screen awake from a home-screen app needs iOS 18.4 or later. The app shows a warning when it cannot, and asks again every 5 seconds during a session because iOS can drop the lock while the app stays open. Do not add a hidden-video workaround; it can pause music.
 - There is no vibration on iOS.
 - Voice cues use the phone's built-in speech.
+- The name is **Allround** (since December 2026; before that Circuit). iOS keeps the name and icon a home-screen app had when it was added, and treats a second one added under another name as a separate app with its own empty storage. So a new icon or name reaches the owner only by: backup in the old app, add again from Safari, restore, check, delete the old one. Do not change either again without a reason worth that. If the icon does change, give the files new names (`allround-*.png`), so no stored copy of the old one is used. The repository and its address keep the old name: the installed app depends on them.
 - Deleting the home-screen icon deletes the saved data, which is why Backup exists. Backup uses the share sheet; a download link does nothing inside a home-screen app, so the fallback download only runs in a normal browser tab.
 - iPhone SE-size screens (667 px tall, less in a home-screen app): a `max-height:720px` rule tightens the timer panel so the main button and the Pause row stay on screen during a set. On the start and finish screens the fixed tab bar must not cover the panel's buttons. The owner's phone is an iPhone 15 Pro Max (430 x 932; about 430 x 873 with a 34 px bottom inset when the status bar has its own strip, which `strip()` detects). `tools/check.js` measures every state of the panel in each Timer style at the sizes in `TALL`, `SMALL` and `WIDE`; look at the ones you change.
 - On its side the phone gets its own layout: figure and digits left, everything else right, no tab bar during a session. The rules are under `@media (orientation:landscape) and (max-height:500px)`.

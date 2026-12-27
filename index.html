@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Bodyweight circuit timer</title>
+<title>Allround</title>
 <meta name="description" content="Bodyweight, gym, yoga and martial-arts training that works offline.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ECEFF2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0D151C" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Circuit">
+<meta name="apple-mobile-web-app-title" content="Allround">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="apple-touch-icon" href="icons/allround-180.png">
 <link rel="apple-touch-startup-image" href="icons/splash/375x667@2-dark.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: dark)">
 <link rel="apple-touch-startup-image" href="icons/splash/375x667@2-light.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: light)">
 <link rel="apple-touch-startup-image" href="icons/splash/375x812@3-dark.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
@@ -35,7 +35,7 @@
 <link rel="apple-touch-startup-image" href="icons/splash/430x932@3-light.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
 <link rel="apple-touch-startup-image" href="icons/splash/440x956@3-dark.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
 <link rel="apple-touch-startup-image" href="icons/splash/440x956@3-light.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/allround-192.png">
 <style>
 @font-face{font-family:"Sofia Sans Extra Condensed";font-weight:700;font-style:normal;font-display:swap;src:url(fonts/sofia-sans-extra-condensed-latin-700-normal.woff2) format("woff2")}
 @font-face{font-family:"Sofia Sans Extra Condensed";font-weight:800;font-style:normal;font-display:swap;src:url(fonts/sofia-sans-extra-condensed-latin-800-normal.woff2) format("woff2")}
@@ -109,7 +109,7 @@ body:not([data-view="timer"]) [data-v="timer"],body:not([data-view="plan"]) [dat
 }
 @media (min-width:900px) and (min-height:501px){.hdr{height:auto;padding:calc(16px + var(--sat)) 16px 0}.brand{display:block}.wrap{grid-template-columns:minmax(380px,460px) 1fr;gap:40px;align-items:start;padding:16px 16px calc(104px + env(safe-area-inset-bottom))}.stage{position:sticky;top:16px}#stage{display:flex!important}}
 </style>
-<header class="hdr"><span class="brand">Bodyweight circuit</span></header>
+<header class="hdr"><span class="brand">Allround</span></header>
 
 <main class="wrap">
 
@@ -4244,12 +4244,12 @@ boot();
     let raw = null;
     try{ raw = localStorage.getItem(KEY); }catch(err){}
     if(!raw){ msg('Nothing to back up yet. Change a level or finish a session first.'); return; }
-    give(new File([raw], 'bodyweight-circuit-backup-' + stamp() + '.json', {type:'application/json'}), true);
+    give(new File([raw], 'allround-backup-' + stamp() + '.json', {type:'application/json'}), true);
   });
   document.getElementById('bkcsv').addEventListener('click', () => {
     const csv = window.bwcCsv ? window.bwcCsv() : '';
     if(csv.indexOf('\n') < 0){ msg('No sessions to export yet.'); return; }
-    give(new File([csv], 'bodyweight-circuit-sessions-' + stamp() + '.csv', {type:'text/csv'}), false);
+    give(new File([csv], 'allround-sessions-' + stamp() + '.csv', {type:'text/csv'}), false);
   });
   document.getElementById('bkfile').addEventListener('change', async ev => {
     const f = ev.target.files && ev.target.files[0];

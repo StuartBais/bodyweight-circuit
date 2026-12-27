@@ -853,6 +853,12 @@ async function weekmore(browser, url){
   /* an edit left open does not stay open through other sessions */
   p = await open(browser, url, { now:'2026-06-03T10:00:00', data:data(WEEK(0, 1, 2, 0, 0), [], [g1('2026-06-01')], []) }); await p.tab('log'); await p.click('#lastBody .ltools button:nth-child(1)'); await p.wait(100); ok(await p.isVisible('.edin'), 'editing a session'); await p.tab('timer'); await p.kind('ma'); await p.tap('#go'); await p.tap('#end', 700); await p.tap('#end'); await p.tap('#go'); await p.tab('log'); ok(!(await p.$('.edin')), 'closed by the next session'); await p.done();
   const b = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'); ok(b.includes("querySelector('.edin,.ednote')"), 'an update also waits for a note being written in a yoga or martial arts session');
+  const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8')), px = f => { const d = fs.readFileSync(path.join(ROOT, f)); return d.readUInt32BE(16) + 'x' + d.readUInt32BE(20) + (d[25] & 4 ? ' see-through' : ''); }, touch = b.match(/apple-touch-icon" href="([^"]+)/)[1], sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  ok(m.name === 'Allround' && m.short_name === 'Allround' && b.includes('<title>Allround</title>') && b.includes('apple-mobile-web-app-title" content="Allround"'), 'one name everywhere'); ok(m.icons.every(i => px(i.src).startsWith(i.sizes) && sw.includes(i.src)) && px(touch).startsWith('180x180') && sw.includes(touch), 'the icons exist at the sizes given and work offline');
+  /* moving to a newly added icon: an empty app, Restore on its first screen, and everything is there */
+  const full = data(WEEK(1, 2, 2, 0, 0), [ses('2026-06-01T08:00:00', 'a', [9, 9, 9])], [g1('2026-06-02')], [m1('2026-06-03')]); full.f = { '2026-06-03':{ p:90, v:3, w:5 } }; full.w = { '2026-06-03':45 };
+  p = await open(browser, url, { now:'2026-06-04T10:00:00' }); ok(await p.isVisible('#firstRestore'), 'a newly added app offers Restore first'); await p.setInputFiles('#bkfile', { name:'allround-backup.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify(full)) }); await p.waitForTimeout(300); await p.clock.fastForward(800); await p.waitForTimeout(700); await p.wait(400);
+  d = await p.store(); ok(d.h.length === 1 && d.g.length === 1 && d.x.length === 1 && d.w['2026-06-03'] === 45 && d.f['2026-06-03'].p === 90 && d.s.week.gym === 2 && !(await p.isVisible('#startBox')), 'and everything from the old one is there'); await p.done();
 }
 async function week(browser, url){
   console.log('\nweek and food');

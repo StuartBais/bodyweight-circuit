@@ -1,6 +1,6 @@
-/* Offline cache for the bodyweight circuit timer. Built by tools/build.py; do not edit by hand. */
-const CACHE = 'bwc-25bc60c2fbb5';
-const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-180.png", "./icons/icon-192.png", "./icons/icon-512.png", "./fonts/sofia-sans-extra-condensed-latin-700-normal.woff2", "./fonts/sofia-sans-extra-condensed-latin-800-normal.woff2", "./fonts/schibsted-grotesk-latin-400-normal.woff2", "./fonts/schibsted-grotesk-latin-500-normal.woff2", "./fonts/schibsted-grotesk-latin-700-normal.woff2"];
+/* Offline cache for Allround. Built by tools/build.py; do not edit by hand. */
+const CACHE = 'bwc-58ad3005e3cc';
+const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icons/allround-180.png", "./icons/allround-192.png", "./icons/allround-512.png", "./fonts/sofia-sans-extra-condensed-latin-700-normal.woff2", "./fonts/sofia-sans-extra-condensed-latin-800-normal.woff2", "./fonts/schibsted-grotesk-latin-400-normal.woff2", "./fonts/schibsted-grotesk-latin-500-normal.woff2", "./fonts/schibsted-grotesk-latin-700-normal.woff2"];
 self.addEventListener('install', e => {
   /* cache:'reload' goes past the browser's HTTP cache, so a new version never precaches the old page */
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, {cache:'reload'})))).then(() => self.skipWaiting()));

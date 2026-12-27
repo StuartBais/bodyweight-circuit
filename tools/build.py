@@ -48,17 +48,17 @@ for f in sorted((ROOT / "icons" / "splash").glob("*.png")):
 # ---- head: fonts from this folder, home-screen tags, safe areas ----
 rep('<meta name="viewport" content="width=device-width, initial-scale=1">',
     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">')
-rep("<title>Bodyweight circuit timer</title>\n", """<title>Bodyweight circuit timer</title>
+rep("<title>Allround</title>\n", """<title>Allround</title>
 <meta name="description" content="Bodyweight, gym, yoga and martial-arts training that works offline.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ECEFF2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0D151C" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Circuit">
+<meta name="apple-mobile-web-app-title" content="Allround">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
-""" + splash_links + """<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/allround-180.png">
+""" + splash_links + """<link rel="icon" type="image/png" sizes="192x192" href="icons/allround-192.png">
 <style>
 """ + font_css + """
 html{background:var(--bg)}
@@ -129,12 +129,12 @@ rep("</body>", """<script>
     let raw = null;
     try{ raw = localStorage.getItem(KEY); }catch(err){}
     if(!raw){ msg('Nothing to back up yet. Change a level or finish a session first.'); return; }
-    give(new File([raw], 'bodyweight-circuit-backup-' + stamp() + '.json', {type:'application/json'}), true);
+    give(new File([raw], 'allround-backup-' + stamp() + '.json', {type:'application/json'}), true);
   });
   document.getElementById('bkcsv').addEventListener('click', () => {
     const csv = window.bwcCsv ? window.bwcCsv() : '';
     if(csv.indexOf('\\n') < 0){ msg('No sessions to export yet.'); return; }
-    give(new File([csv], 'bodyweight-circuit-sessions-' + stamp() + '.csv', {type:'text/csv'}), false);
+    give(new File([csv], 'allround-sessions-' + stamp() + '.csv', {type:'text/csv'}), false);
   });
   document.getElementById('bkfile').addEventListener('change', async ev => {
     const f = ev.target.files && ev.target.files[0];
@@ -196,8 +196,8 @@ rep("</body>", """<script>
 
 # ---- manifest ----
 manifest = {
-    "name": "Bodyweight circuit",
-    "short_name": "Circuit",
+    "name": "Allround",
+    "short_name": "Allround",
     "description": "Bodyweight, gym, yoga and martial-arts training that works offline.",
     "start_url": "./",
     "scope": "./",
@@ -205,20 +205,20 @@ manifest = {
     "background_color": "#ECEFF2",
     "theme_color": "#14202B",
     "icons": [
-        {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-        {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-        {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+        {"src": "icons/allround-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+        {"src": "icons/allround-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+        {"src": "icons/allround-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
     ],
 }
 (ROOT / "manifest.webmanifest").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
 # ---- service worker: everything cached at install and served from the cache; the page itself is refreshed in the background ----
-assets = ["index.html", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"] + [f"fonts/{f}" for _, _, f in FONTS]
+assets = ["index.html", "manifest.webmanifest", "icons/allround-180.png", "icons/allround-192.png", "icons/allround-512.png"] + [f"fonts/{f}" for _, _, f in FONTS]
 digest = hashlib.sha256()
 for rel in assets:
     digest.update((ROOT / rel).read_bytes())
 version = digest.hexdigest()[:12]
-sw = """/* Offline cache for the bodyweight circuit timer. Built by tools/build.py; do not edit by hand. */
+sw = """/* Offline cache for Allround. Built by tools/build.py; do not edit by hand. */
 const CACHE = 'bwc-%s';
 const ASSETS = %s;
 self.addEventListener('install', e => {

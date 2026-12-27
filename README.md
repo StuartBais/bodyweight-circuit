@@ -1,4 +1,4 @@
-# Bodyweight circuit timer
+# Allround
 
 A training app that runs entirely in the browser and works offline once it has been opened one time.
 
@@ -16,6 +16,8 @@ Every move has an animated figure. There is a log of every session, a progress c
 1. Open the site address in Safari.
 2. Tap Share, then **Add to Home Screen**.
 3. Open it from the new icon once while you are online. After that it works without a connection.
+
+An iPhone keeps the name and icon an app had when it was added. To change from the old one (Circuit): save a backup in the old app under Settings, add the app again from Safari, choose **Restore from a backup** in the new one, check that your sessions are under Log, and only then delete the old icon. Deleting it deletes what is stored in it.
 
 ## Good to know
 

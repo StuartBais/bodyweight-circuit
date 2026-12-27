@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Allround: one round, and a person in a lunge reaching out through its gap. Colours: --work and --warm in src/index.html. -->
+  <filter id="soft" x="0" y="0" width="512" height="512" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="7"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 14 -6.5"/></filter>
+  <rect width="512" height="512" fill="#D63A22"/>
+  <path d="M438.6 203.6A190 190 0 1 1 308.4 73.4" fill="none" stroke="#F2B631" stroke-width="30" stroke-linecap="round"/>
+  <g filter="url(#soft)" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M156 212L260 208L384 112" stroke-width="40"/>
+    <path d="M144 342L246 287L342 290L342 360" stroke-width="46"/>
+    <path d="M259 217L252 276" stroke-width="58"/>
+  </g>
+  <circle cx="240" cy="142" r="33" fill="#fff"/>
+</svg>
