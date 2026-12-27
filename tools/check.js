@@ -31,7 +31,7 @@ const IDS = { a:['squat', 'push', 'lunge', 'bridge', 'back', 'plank'], b:['side'
 /* one saved session; reps is the same for every move, or a map by exercise */
 const ses = (when, c, reps, more) => Object.assign({ ts:new Date(when).getTime(), c, dur:2300, rounds:3, hold:c === 'a' ? 40 : 20, rest:60, lv:Object.assign({}, LV), ids:IDS[c].slice(), partial:false,
   reps:Object.fromEntries(IDS[c].map(id => [id, Array.isArray(reps) ? (id === 'plank' ? [40, 40, 38] : id === 'hollow' ? [20, 20, 18] : reps.slice()) : (reps[id] || (id === 'plank' ? [40, 40, 38] : id === 'hollow' ? [20, 20, 18] : [9, 9, 9])).slice()])) }, more || {});
-const saved = (h, s, w) => ({ s:Object.assign({ start:'strong', lv:Object.assign({}, LV), look:'full', lookV:1, figV:1 }, s || {}), h, w:w || {}, y:{} });
+const saved = (h, s, w) => ({ s:Object.assign({ start:'strong', lv:Object.assign({}, LV), look:'full', lookV:1, figV:1, weekSet:1, week:{ body:(s && s.days) || 3, gym:0, ma:0, yoga:0, walk:0 } }, s || {}), h, w:w || {}, y:{} });   /* only bodyweight in the week, so that is what the start screen suggests */
 
 /* A page with a clock that moves only when asked, so nothing depends on how busy the computer is. */
 async function open(browser, url, o){
@@ -45,7 +45,8 @@ async function open(browser, url, o){
   p.skip = async ms => { for(let t = 0; t < ms; t += 900) await p.clock.fastForward(Math.min(900, ms - t)); };   /* like wait, without drawing every frame */
   p.wait = ms => p.clock.runFor(ms); p.txt = id => p.textContent(id);
   p.tap = async (id, ms) => { await p.click(id); await p.wait(ms == null ? 1400 : ms); };   /* longer than the 1.2 seconds the main button stays shut after a step */
-  p.tab = async v => { await p.click('#tab-' + v); await p.wait(100); };
+  p.tab = async v => { await p.click('#tab-' + (v === 'progress' ? 'log' : v)); await p.wait(100); if(v === 'progress'){ await p.click('#last .lnav [data-to="progress"]'); await p.wait(100); } };
+  p.kind = async k => { await p.click('#kind-' + k); await p.wait(100); };
   p.store = k => p.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null'), k || STORE);
   p.run = async () => ((await p.store('bwct.run')) || {}).run;
   p.put = async fn => { const d = await p.store(); fn(d); await p.evaluate(d => localStorage.setItem('bwct.v2', JSON.stringify(d)), d); await p.reload(); await p.wait(500); };
@@ -101,7 +102,7 @@ async function session(browser, url, w, h){
   ok(await p.$eval('#stage', e => e.getBoundingClientRect().top) >= 48 && !(await p.isVisible('.brand')) && await p.evaluate(() => getComputedStyle(document.getElementById('tabs')).backdropFilter) === 'none', 'the top 48 px that iOS blurs stay empty on the Timer view, and nothing in the page is blurred');
   ok(await p.$$eval('#list select', v => v.length) === 6, 'six level pickers');
   for(const v of ['plan', 'log', 'progress', 'settings']){ await tab(v); await p.evaluate(() => scrollTo(0, 0)); ok(await p.evaluate(v => [...document.querySelectorAll('[data-v="' + v + '"] h2')].filter(e => e.offsetParent)[0].getBoundingClientRect().top, v) >= 48 && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), v + ' starts under the strip iOS blurs and does not scroll sideways'); }
-  ok(await p.$$eval('#progBody .prow', v => v.length) === 12, 'Progress lists all twelve moves before the first session');
+  ok(await p.$$eval('#progBody .prow', v => v.length) === 12, 'Progress lists all twelve moves before the first session: ' + await p.$$eval('#progBody .prow', v => v.length));
   await tab('timer');
 
   await p.click('#go'); await p.click('#go'); await wait(1400);
@@ -190,8 +191,8 @@ async function session(browser, url, w, h){
   ok(await txt('#eyebrow') === 'Cool-down done' && await txt('#resN') === String(tot) && (await p.store()).h.length === 1 && await p.store('bwct.run') === null, 'Cool-down ends on its own, saves nothing extra and shows the session again');
   ok(await p.$$eval('#progBody svg', v => v.length) === 6, 'Progress draws reps per week and a chart for each exercise done');
   ok(/1 session is not in a backup/.test(await txt('#bklast')), 'Backup shows what is not backed up');
-  await tap('#go');
-  ok(await txt('#go') === 'Start workout' && await txt('#title') === 'Circuit B' && (await s()).circ === 'b', 'Back to start, with the other circuit up next');
+  await tap('#go'); ok(await txt('#title') === 'Walk', 'past midnight, the day after strength suggests a walk'); await p.kind('body');
+  ok(await txt('#go') === 'Start workout' && await txt('#title') === 'Circuit B' && (await s()).circ === 'b', 'Back to start, with the other circuit up next: ' + await txt('#title') + ', ' + await txt('#eyebrow'));
   ok(/1 of 3\s*strength/.test(await txt('#goals')) && await p.$$eval('#goals .s .pips i.on', n => n.length) === 1, 'This week counts the session');
   ok(await p.$('#lv-hollow') !== null && await p.$$eval('#list svg', v => v.length) === 6, 'circuit B has a figure for every exercise');
 
@@ -224,7 +225,7 @@ async function session(browser, url, w, h){
   await p.back(); ok(await txt('#walkT') === 'Walk today' && await p.isChecked('#walk-0'), 'back in the app, the walk choice is for today again');
 
   // a longer session
-  await tab('settings'); await p.click('#len-8 + label'); await p.click('#days-5 + label'); await wait(200);
+  await tab('settings'); await p.click('#len-8 + label'); await tab('plan'); await p.click('#wk-body-p'); await p.click('#wk-body-p'); await wait(200);
   ok(await p.$$eval('#list select', v => v.length) === 8 && await p.$('#lv-push') !== null && /8 exercises/.test(await txt('#detail')), 'Exercises per round 8 adds two moves from the other circuit');
   ok(/of 5\s*strength/.test(await txt('#goals')) && await p.$$eval('#goals .s .pips i', n => n.length) === 5, 'Strength days a week changes the weekly target');
   await tab('timer'); await tap('#go'); await tap('#nextw');
@@ -233,17 +234,17 @@ async function session(browser, url, w, h){
   await p.reload(); await wait(500);
   ok(await txt('#go') === 'Resume' && (await txt('#eyebrow')).endsWith('1 of 8'), 'and resumes with the same list after a reload');
   await tap('#go'); await tap('#end'); await tap('#end'); await tap('#go');
-  await tab('settings'); await p.click('#len-6 + label'); await p.click('#days-3 + label'); await wait(200);
-  await tab('timer'); await tap('#edit', 100); await p.click('#tc-a + label'); await wait(200); await tap('#edit', 100);
+  await tab('settings'); await p.click('#len-6 + label'); await tab('plan'); await p.click('#wk-body-m'); await p.click('#wk-body-m'); await wait(200);
+  await tab('timer'); await p.kind('body'); await tap('#edit', 100); await p.click('#tc-a + label'); await wait(200); await tap('#edit', 100);
 
   // yoga
-  await tap('#yoga');
+  await p.kind('yoga'); await tap('#go');
   ok(await txt('#eyebrow') === 'Yoga · 1 of 12' && await txt('#go') === 'Next pose' && await inView('#go') && await inView('#pause'), 'Yoga starts a 12-pose flow');
   await p.reload(); await wait(500);
   ok(await txt('#go') === 'Resume' && await txt('#eyebrow') === 'Yoga · 1 of 12', 'yoga resumes after a reload');
   for(let i = 0; i < 14 && await txt('#go') !== 'Back to start'; i++) await tap('#go');
   ok(Object.keys((await p.store()).y || {}).length === 0 && /not marked/.test(await txt('#detail')), 'yoga tapped through in a minute is not marked');
-  await tap('#go'); await tap('#yoga');
+  await tap('#go'); await p.kind('yoga'); await tap('#go');
   for(let i = 0; i < 13 && await txt('#go') !== 'Back to start'; i++){ await p.clock.fastForward(61000); await wait(400); }
   ok(await txt('#eyebrow') === 'Yoga done' && Object.values((await p.store()).y || {})[0] >= 11 && /1\s*yoga/.test(await txt('#goals')), 'finished yoga is marked in This week');
   await tap('#go');
@@ -257,7 +258,7 @@ async function session(browser, url, w, h){
   ok(await p.evaluate(() => getComputedStyle(document.body).backgroundColor) === 'rgb(13, 21, 28)' && (await s()).theme === 'dark', 'Colours can be set to dark');
   await p.click('#theme-auto + label'); await p.click('#testSound'); await wait(100);
   ok(/two beeps/.test(await txt('#soundMsg')), 'Test sound says what to expect');
-  await p.click('#warm-3 + label'); await wait(100); await tab('timer');
+  await p.click('#warm-3 + label'); await wait(100); await tab('timer'); await p.kind('body');
   ok(/3 min warm-up/.test(await txt('#detail')), 'Warm-up can be 3 minutes');
   await tap('#go'); ok(await txt('#eyebrow') === 'Warm-up · 1 of 3', 'the short warm-up has three moves');
   await tap('#nextw'); await tap('#swapx');
@@ -274,7 +275,7 @@ async function session(browser, url, w, h){
 
   // timer styles: full-screen colour (the default), the plain panel and the card
   ok(await p.evaluate(() => document.documentElement.dataset.look) === 'full', 'Full is the timer style from the start');
-  await tab('timer'); await tap('#go'); await tap('#nextw'); await p.waitForTimeout(700);   /* real time: the colour fades in */
+  await tab('timer'); await p.kind('body'); await tap('#go'); await tap('#nextw'); await p.waitForTimeout(700);   /* real time: the colour fades in */
   ok(await p.evaluate(() => document.documentElement.dataset.fill) === 'work' && await p.evaluate(() => getComputedStyle(document.documentElement).backgroundColor === getComputedStyle(document.getElementById('go')).color), 'Full style: a set turns the whole page the work colour');
   if(h >= 760) ok(await p.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1) && await inView('#tabs'), 'Full style: a tall phone shows the whole session on one screen, tabs included');
   await tab('plan');
@@ -292,10 +293,10 @@ async function session(browser, url, w, h){
   await p.context().setOffline(true); await p.reload(); await wait(500);
   ok(await txt('#go') === 'Start workout' && (await txt('#lastBody')).includes('skipped'), 'loads offline with its saved data');
   ok(await p.evaluate(async () => { await document.fonts.ready; return document.fonts.check('800 20px "Sofia Sans Extra Condensed"') && document.fonts.check('400 16px "Schibsted Grotesk"'); }), 'fonts load offline');
-  await tab('log'); await p.click(del); await p.click(del); await wait(100);
+  const dl = '.ses:has-text("skipped") .ltools button:last-child'; await tab('log'); await p.click(dl); await p.click(dl); await wait(100);
   ok((await p.store()).h.length === 1, 'a bounced double tap on Delete session keeps the session');
-  await wait(600); await p.click(del); await wait(200);
-  ok((await p.store()).h.length === 0 && /No session logged/.test(await txt('#lastBody')), 'Delete session, tapped twice, removes it');
+  await wait(600); await p.click(dl); await wait(200);
+  ok((await p.store()).h.length === 0 && !/skipped/.test(await txt('#lastBody')), 'Delete session, tapped twice, removes it');
   await p.done();
 }
 
@@ -338,8 +339,8 @@ async function fits(browser, url, name, sizes, themes){
 /* The start screen: what today is, and changes for today only. */
 async function today(browser, url){
   console.log('\ntoday');
-  const at = async (now, h, s) => { const p = await open(browser, url, { now, data:saved(h, s) }), r = { eye:await p.txt('#eyebrow'), line:await p.txt('#today'), det:await p.txt('#detail'), yoga:(await p.getAttribute('#yoga', 'class')) || '', s:(await p.store()).s, dl:await p.isVisible('#deload'), dt:await p.txt('#deloadT') }; await p.context().close(); return r; };
-  let r = await at('2026-06-03T18:00:00', [ses('2026-06-03T08:00:00', 'a', [9, 9, 9])]); ok(r.eye === 'Done today' && /Strength done today/.test(r.line) && /\bon\b/.test(r.yoga), 'after a session: ' + r.line);
+  const at = async (now, h, s) => { const p = await open(browser, url, { now, data:saved(h, s) }), r = { eye:await p.txt('#eyebrow'), line:await p.txt('#today'), det:await p.txt('#detail'), s:(await p.store()).s, dl:await p.isVisible('#deload'), dt:await p.txt('#deloadT') }; await p.context().close(); return r; };
+  let r = await at('2026-06-03T18:00:00', [ses('2026-06-03T08:00:00', 'a', [9, 9, 9])]); ok(r.eye === 'Done today' && /Strength done today/.test(r.line) , 'after a session: ' + r.line);
   r = await at('2026-06-06T10:00:00', [ses('2026-06-01T08:00:00', 'a', [9, 9, 9]), ses('2026-06-03T08:00:00', 'b', [9, 9, 9]), ses('2026-06-05T08:00:00', 'a', [9, 9, 9])]); ok(r.eye === 'Week done', 'week done: ' + r.line);
   r = await at('2026-06-04T10:00:00', [ses('2026-06-03T08:00:00', 'b', [9, 9, 9])]); ok(r.eye === 'Rest day' && /yesterday/.test(r.line), 'the day after: ' + r.line);
   r = await at('2026-06-05T10:00:00', [ses('2026-06-03T08:00:00', 'b', [9, 9, 9])]); ok(r.eye === 'Friday', 'a free day: ' + r.line);
@@ -385,7 +386,7 @@ async function advice(browser, url){
   await p.click('#up-squat'); await wait(100); ok((await s()).lv.squat === 'bulgarian' && (await s()).lv.push === 'decline', 'one change can be made alone');
   await p.tab('timer'); ok(!/undefined|NaN/.test(await txt('#today')), 'the start line follows: ' + await txt('#today')); await p.done();
 
-  const one = async (h, st) => { const q = await open(browser, url, { now:'2026-06-20T10:00:00', data:saved(h, st) }); const r = { up:await q.$$eval('#nextBox [id^="up-"]', v => v.map(b => b.id)), box:await q.txt('#nextBox'), body:await q.txt('#lastBody'), svg:await q.$$eval('#progBody svg', v => v.length), prog:await q.txt('#progBody') }; r.bars = await q.$$eval('#progBody .prow', v => v.map(x => [x.querySelector('b').textContent, [...x.querySelectorAll('path.pb,path.po')].map(b => 34.5 - parseFloat(b.getAttribute('d').split('V')[1]))])); r.tall = await q.evaluate(() => { document.getElementById('tab-progress').click(); return document.documentElement.scrollHeight; }); if(q.errs.length) ok(false, q.errs.join(' | ')); await q.context().close(); return r; };
+  const one = async (h, st) => { const q = await open(browser, url, { now:'2026-06-20T10:00:00', data:saved(h, st) }); const r = { up:await q.$$eval('#nextBox [id^="up-"]', v => v.map(b => b.id)), box:await q.txt('#nextBox'), body:await q.txt('#lastBody'), svg:await q.$$eval('#progBody svg', v => v.length), prog:await q.txt('#progBody') }; r.bars = await q.$$eval('#progBody .prow', v => v.map(x => [x.querySelector('b').textContent, [...x.querySelectorAll('path.pb,path.po')].map(b => 34.5 - parseFloat(b.getAttribute('d').split('V')[1]))])); r.tall = await q.evaluate(() => { document.getElementById('tab-log').click(); document.querySelector('#last .lnav [data-to="progress"]').click(); return document.documentElement.scrollHeight; }); if(q.errs.length) ok(false, q.errs.join(' | ')); await q.context().close(); return r; };
   let r = await one([ses('2026-06-01T08:00:00', 'a', { squat:[0, 0, 7] })]); ok(!r.up.includes('up-squat'), 'one low round after two missed ones is no reason to step down');
   r = await one([ses('2026-06-01T08:00:00', 'a', { squat:[7, 6, 6] })]); ok(r.up.includes('up-squat') && /→ Squat/.test(r.box), 'under the range in every round offers the easier level');
   r = await one([ses('2026-06-01T08:00:00', 'a', { squat:[9, 6, 6] })]); ok(r.up.length === 1 && /rest 75 seconds/.test(r.box), 'reps that fall a lot offer a longer rest');
@@ -563,8 +564,8 @@ async function again(browser, url){
   p = await at(two, {}); for(let i = 0; i < 9; i++) await p.tap('#go'); await p.tap('#go'); for(let i = 0; i < 6 && await p.txt('#go') !== 'End hold'; i++) await p.tap('#go');
   await p.wait(3000); await p.clock.fastForward(300000); await p.wait(400); ok(await p.txt('#clock') === 'Paused' && await p.txt('#go') === 'Resume', 'a hold with the phone asleep is paused, not logged in full'); await p.done();
 
-  p = await at(two, {}); await only(p, ['squat']); await p.reload(); await p.wait(400); ok(/^1 round of 5/.test(await p.txt('#detail')), 'Change today survives a reload');
-  await p.tap('#yoga'); await p.tap('#end'); await p.tap('#end'); await p.tap('#go'); ok(/^1 round of 5/.test(await p.txt('#detail')), 'and a yoga flow'); await p.jump('2026-06-06T10:00:00'); ok(/^3 rounds of 6/.test(await p.txt('#detail')), 'and is gone the next day'); await p.done();
+  p = await at(two, {}); await only(p, ['squat']); await p.reload(); await p.wait(400); ok(/^1 round of 5/.test(await p.txt('#detail')), 'Change today survives a reload: ' + await p.txt('#detail'));
+  await p.kind('yoga'); await p.tap('#go'); await p.tap('#end'); await p.tap('#end'); await p.tap('#go'); await p.kind('body'); ok(/^1 round of 5/.test(await p.txt('#detail')), 'and a yoga flow'); await p.jump('2026-06-06T10:00:00'); ok(/^3 rounds of 6/.test(await p.txt('#detail')), 'and is gone the next day'); await p.done();
 
   p = await at([two[0], ses('2026-06-03T08:00:00', 'a', { squat:[12, 12, 12], push:[15, 15, 15] })], { circ:'a' }); await p.tap('#go'); await p.tap('#swapx');
   for(let i = 0; i < 80 && await p.txt('#go') !== 'Back to start'; i++) await p.tap('#go');
@@ -620,6 +621,309 @@ async function moves(browser, url){
   ok(!Object.keys(bad).length && seen > 1000, 'every level of every move at eight sizes: ' + seen + ' screens' + Object.keys(bad).map(k => '\n       ' + k).join(''));
 }
 
+/* The gym, guided sessions, food and the week plan: what is suggested, logged, advised, kept and restored. */
+const WEEK = (body, gym, ma, yoga, walk) => ({ body, gym, ma, yoga, walk });
+const gses = (when, sets, more) => Object.assign({ ts:new Date(when).getTime(), p:'full', d:'fa', dur:3000, ids:Object.keys(sets), sets, want:Object.fromEntries(Object.keys(sets).map(k => [k, sets[k].length])), partial:false }, more || {});
+async function gym(browser, url){
+  console.log('\ngym');
+  const seed = (s, g) => Object.assign(saved([], Object.assign({ start:'new', glv:'new', week:WEEK(0, 3, 0, 0, 0) }, s)), { g:g || [] });
+  const p = await open(browser, url, { now:'2026-06-01T10:00:00', data:seed({ warm:0 }) }), { txt, tap } = p, v = async id => (await txt(id)).trim();
+  ok(await v('#title') === 'Full body A' && await v('#go') === 'Start workout' && await p.$$eval('#line li', l => l.length) === 7, 'gym in the week: the start screen offers Full body A');
+  await tap('#go'); const first = await v('#title'), w0 = Number(await v('#repN2'));
+  ok(await v('#eyebrow') === 'Exercise 1 of 7' && await p.isVisible('#reps2') && !(await p.isVisible('#reps')) && w0 > 0, 'the set shows the weight, not a rep counter: ' + first + ' ' + w0);
+  await tap('#repPlus2'); const w1 = Number(await v('#repN2')); await tap('#go'); await tap('#repPlus'); const n1 = Number(await v('#repN'));
+  let r = await p.run(); ok(w1 > w0 && Math.abs(Object.values(r.log)[0][0][0] - w1) < 0.01 && Object.values(r.log)[0][0][1] === n1, 'a set is logged with its weight, and the rest corrects the reps');
+  await tap('#typeW', 100); await p.fill('#kgIn', '22,5'); await tap('#typeW', 100); r = await p.run(); ok(Object.values(r.log)[0][0][0] === 22.5 && r.gx[0].kg === 22.5 && /22\.5 kg/.test(await v('#detail')), 'a typed weight counts for this set and the next, with a comma too');
+  await p.reload(); await p.wait(500); ok(await v('#go') === 'Resume' && await v('#repN2') === '22.5' && Number(await v('#repN')) === n1, 'a reload resumes the gym session with its numbers'); await tap('#go');
+  await tap('#go'); await tap('#swapx'); ok(await v('#title') !== first && /Set 2 of/.test(await v('#detail')), 'Swap gives a similar exercise for the sets that are left: ' + await v('#title'));
+  const swapped = await v('#title'); await tap('#laterx'); ok(await v('#title') !== swapped, 'Later moves on to the next exercise: ' + await v('#title'));
+  const gone = await v('#title'); await tap('#skipx', 700); await tap('#skipx'); ok(await v('#title') !== gone, 'Skip drops one');
+  let seen = []; for(let i = 0; i < 60 && await v('#go') !== 'Back to start'; i++){ if(await v('#eyebrow').then(t => /^Exercise/.test(t))) seen.push(await v('#title')); await tap('#go', 1250); }
+  let d = await p.store(), g = d.g[0]; ok(seen[seen.length - 1] === swapped && !seen.includes(gone), 'the one moved comes back last, the skipped one does not');
+  ok(d.g.length === 1 && !g.partial && g.d === 'fa' && d.s.gi === 1 && g.ids.length === 7 && await v('#resU') === 'Sets' && d.h.length === 0, 'saved as a gym session, and the other day is next');
+  await tap('#feel [data-f="2"]', 100); d = await p.store(); ok(d.g[0].feel === 2, 'how it felt is saved');
+  await tap('#toLog', 200); ok(/Full body A/.test(await v('#lastBody')) && await p.$$eval('#lastBody .chips.gc', l => l.length) === 7, 'Log shows it');
+  await p.click('#lastBody .ltools button:first-child'); await p.wait(100); const id0 = g.ids[1]; await p.fill('#eg-' + id0 + '-0-r', '11'); await p.fill('#ed-note', 'seat 4'); await p.click('#lastBody .ltools button:first-child'); await p.wait(100); d = await p.store();
+  ok(d.g[0].sets[id0][0][1] === 11 && d.g[0].note === 'seat 4', 'its sets and note can be edited'); ok(/"Full body A"/.test(await p.evaluate(() => bwcCsv())), 'and the spreadsheet has it');
+  await p.tab('progress'); ok(await p.$$eval('#gymProg .prow', l => l.length) === 7, 'Progress has a row for each exercise'); await p.done('gym: no console errors');
+
+  /* the rule for the weight, one case at a time, read from Plan */
+  const at = async (g, s, now) => { const q = await open(browser, url, { now:now || '2026-06-03T10:00:00', data:seed(s, g) }); await q.tab('plan'); const o = await q.$eval('#gList li:first-child', li => [li.querySelector('output').textContent, li.querySelectorAll('.tg')[1].textContent]); await q.context().close(); return { w:Number(o[0]), t:o[1] }; };
+  const three = (kg, a) => ({ legpress:a.map(n => [kg, n]) }), pick = { gpick:{ 'fa:0':'legpress' } }, all = [
+    ['every set at the top', [gses('2026-06-01T10:00:00', three(60, [20, 20, 20]))], x => x.w > 60 && /go up/.test(x.t)],
+    ['one set short', [gses('2026-06-01T10:00:00', three(60, [20, 20, 5]))], x => x.w === 60 && /Same weight/.test(x.t)],
+    ['one set missing', [gses('2026-06-01T10:00:00', three(60, [20, 20]), { want:{ legpress:3 } })], x => x.w === 60],
+    ['far under at once', [gses('2026-06-01T10:00:00', three(60, [2, 2, 2]))], x => x.w < 60 && /go down/.test(x.t)],
+    ['an easy week changes nothing', [gses('2026-05-30T10:00:00', three(60, [20, 20, 20])), gses('2026-06-01T10:00:00', three(50, [10, 10]), { light:'easy' })], x => x.w > 60],
+    ['four weeks away', [gses('2026-05-01T10:00:00', three(60, [20, 20, 20]))], x => x.w < 60 && x.w >= 50 && /break/.test(x.t)],
+    ['set by hand since', [gses('2026-06-01T10:00:00', three(60, [20, 20, 20]))], x => x.w === 30, { gw:{ legpress:{ kg:30, ts:new Date('2026-06-02T10:00:00').getTime() } } }],
+    ['pounds', [gses('2026-06-01T10:00:00', three(45.359, [20, 20, 20]))], x => x.w === 110, { unit:'lb' }]];
+  for(const [name, g, good, s] of all){ const x = await at(g, Object.assign({}, pick, s)); ok(good(x), name + ': ' + x.w + ', ' + x.t); }
+}
+async function guided(browser, url){
+  console.log('\nguided');
+  /* the content itself: every key used exists, every session adds up, every figure draws */
+  const src = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8'), C = new Function(src.slice(src.indexOf('/* FIG-START'), src.indexOf('/* CONTENT-END */')) + '; return { GX:Object.assign({}, GX_LOW, GX_UP), GPLANS, GWARM, POSES, YFLOWS, WC, WC_MOVES, WC_CALLS, FT, FT_MOVES, FT_CALLS, FOODS, MEALS, DIETS, DEMO, figPaths };')(), bad = [];
+  const M = Object.assign({}, C.WC_MOVES, C.FT_MOVES), K = Object.assign({}, C.WC_CALLS, C.FT_CALLS), ids = new Set(), one = id => { if(ids.has(id)) bad.push('used twice: ' + id); ids.add(id); };
+  C.GPLANS.forEach(q => q.days.forEach(d => { one(d.k); const all = d.slots.flatMap(s => s.x); if(new Set(all).size !== all.length) bad.push(d.k + ': one exercise in two slots'); d.slots.forEach(s => { s.x.concat(Object.values(s.lv)).forEach(x => { if(!C.GX[x]) bad.push(d.k + ': no ' + x); }); ['new', 'mid', 'strong'].forEach(l => { if(!s.x.includes(s.lv[l])) bad.push(d.k + ': ' + l + ' not a choice'); }); }); }));
+  Object.keys(C.GX).forEach(k => { const e = C.GX[k]; if(!(e.lo < e.hi && e.rest >= 45 && e.start >= 0 && e.inc > 0)) bad.push(k + ': numbers'); });
+  C.YFLOWS.forEach(f => { one(f.id); f.list.forEach(([m, s]) => { if(!C.POSES[m]) bad.push(f.id + ': no ' + m); if(!(s >= 15 && s <= 600)) bad.push(f.id + ': ' + s); }); });
+  Object.keys(C.WC_MOVES).forEach(k => { if(C.FT_MOVES[k]) bad.push('move in both: ' + k); });
+  [C.WC].concat(C.FT).forEach(st => { one(st.id); st.sessions.forEach(f => { one(f.id); f.list.forEach(i => { if(!M[i.m]) bad.push(f.id + ': no ' + i.m); if(!['warm', 'work', 'rest'].includes(i.ph) || !(i.dur >= 10)) bad.push(f.id + ': step ' + i.m); (i.calls || []).forEach(c => { if(!M[c] || !K[c]) bad.push(f.id + ': call ' + c); }); if(i.calls && !(i.every >= 3)) bad.push(f.id + ': every'); }); }); });
+  const figs = []; [['gym', C.GX], ['pose', C.POSES], ['move', M]].forEach(([n, o]) => Object.keys(o).forEach(k => { const e = o[k]; if(!e.n || e.n.length > 26 || !e.cue || e.cue.length > 135) bad.push(n + ' ' + k + ': words'); if(!e.fig){ bad.push(k + ': no figure'); return; } figs.push(k); [0, 0.5, 1].forEach(u => [0, 0.3, 0.7].forEach(t => { if(/NaN|undefined/.test(JSON.stringify(C.figPaths(e.fig, u, t)))) bad.push(k + ': broken figure'); })); }));
+  C.DIETS.forEach(([k]) => { if(C.FOODS.filter(f => f.d.includes(k)).length < 6 || C.MEALS.filter(f => f.d.includes(k)).length < 4) bad.push('few foods: ' + k); });
+  ok(!bad.length && figs.length > 90, figs.length + ' new figures, and every session complete ' + bad.slice(0, 8).join(' ; '));
+  /* saved in history or settings: never rename or remove one, only add */
+  const keep = { days:'fa fb ua la ub lb psh pul leg ga gb gc', gx:'goblet legpress backsq frontsq dbrdl rdl deadlift trapdl hipthrust gluteb dblunge stepup bss legext legcurl calfm calfs cablecrunch pallof hangknee backext chestpress dbbench bench incdb fly pushup pulldown pullup cablerow dbrow barrow chestrow facepull shoulderm dbpress ohp latraise reardelt curl cablecurl hammer pushdown ohtri', flows:'y12 morning after desk balance evening strong long wc1 wc2 wc3 wc4 wc5 wc6 wc7 wc8 wc9 wc10 bx1 bx2 bx3 bx4 kb1 kb2 kb3 kb4 tc1 tc2 tc3 tc4 ka1 ka2 ka3 ka4', styles:'wc bx kb tc ka', plans:'full ul ppl glutes' }, have = { days:[...ids], gx:Object.keys(C.GX), flows:[...ids], styles:[C.WC].concat(C.FT).map(s => s.id), plans:C.GPLANS.map(q => q.k) };
+  const lost = Object.keys(keep).flatMap(q => keep[q].split(' ').filter(x => !have[q].includes(x))); ok(!lost.length, 'every name saved in history still exists ' + lost.join(', '));
+
+  const p = await open(browser, url, { now:'2026-06-01T10:00:00', data:saved([], { week:WEEK(0, 0, 2, 1, 0) }) }), { txt, tap } = p;
+  ok(/Wing Chun/.test(await txt('#eyebrow')) && await txt('#go') === 'Start session', 'martial arts in the week: Wing Chun is offered first');
+  const name = await txt('#title'), list = C.WC.sessions[0].list, call = list.findIndex(i => i.calls); await tap('#go');
+  for(let i = 0; i < call; i++) await tap('#go'); await p.skip(3000); await p.wait(400);
+  const said = new Set(); for(let i = 0; i < 12; i++){ said.add(await txt('#title')); await p.skip(list[call].every * 1000); await p.wait(250); }
+  const names = list[call].calls.map(c => K[c]); ok([...said].filter(x => names.includes(x)).length >= Math.min(2, names.length), 'a called round names one technique after another: ' + [...said].join(', '));
+  await p.reload(); await p.wait(500); ok(await txt('#go') === 'Resume', 'it resumes after a reload'); await tap('#go');
+  await tap('#end'); await tap('#end'); let d = await p.store(); ok(!(d.x || []).length && /not marked/.test(await txt('#detail')), 'ended after two minutes, it is not logged'); await tap('#go');
+  for(let k = 0; k < 2; k++){ if(k) await p.jump('2026-06-03T10:00:00'); ok(await txt('#title') === name, 'time ' + (k + 1) + ': ' + name); await tap('#go'); for(let i = 0; i < 80 && await txt('#go') !== 'Back to start'; i++){ await p.clock.fastForward(121000); await p.wait(300); } }
+  d = await p.store(); ok(d.x.length === 2 && d.x[0].k === 'ma' && d.x[0].id === C.WC.sessions[0].id && !d.x[0].partial && await txt('#eyebrow') === 'Martial arts done', 'a finished session is logged');
+  await p.jump('2026-06-05T10:00:00'); await p.kind('ma'); ok(await txt('#title') === C.WC.sessions[1].n, 'after two times the next one is offered');
+  await tap('#edit', 100); await p.click('#pick [data-st="' + C.FT[0].id + '"]'); await p.wait(100); await p.click('#pick [data-flow]:last-child'); await p.wait(100); ok(await txt('#title') === C.FT[0].sessions[C.FT[0].sessions.length - 1].n && !(await p.isVisible('#pick')), 'Change today picks another style and session');
+  await p.tab('log'); ok(/Wing Chun/.test(await txt('#histBody')) && await p.$$eval('#cal .tr', l => l.length) === 2, 'Log and the month show it');
+  await p.click('#histBody .hrow'); await p.wait(100); const del = () => p.click('#lastBody .ltools button:last-child'); await del(); await p.wait(700); await del(); await p.wait(100); ok((await p.store()).x.length === 1, 'and it can be deleted'); await p.done('guided: no console errors');
+}
+/* Faults found in review of the gym, guided sessions and food: each was real once. */
+async function gymfix(browser, url){
+  console.log('\ngym, faults found once');
+  const seed = (s, g, x) => Object.assign(saved([], Object.assign({ start:'new', glv:'new', warm:0, week:WEEK(0, 3, 0, 0, 0) }, s)), { g:g || [], x:x || [] });
+  const go = (s, g, now, x) => open(browser, url, { now:now || '2026-06-03T10:00:00', data:seed(s, g, x) }), v = async (p, id) => (await p.txt(id)).trim(), D1 = '2026-06-01T10:00:00';
+  const finish = async p => { for(let i = 0; i < 60 && await v(p, '#go') !== 'Back to start'; i++) await p.tap('#go', 1250); };
+  let p = await go({ gpick:{ 'fa:0':'legpress' }, gw:{ legpress:{ kg:100, ts:Date.parse('2026-06-02T10:00:00') } } }), r, d;
+  await p.tap('#go'); ok(await v(p, '#repN2') === '100', 'leg press opens at 100 kg'); await p.tap('#go'); await p.tap('#swapx'); const sw = await v(p, '#title');
+  ok(/Leg press/i.test(await v(p, '#justT')) && !(await p.isVisible('#typeW')), 'after Swap the rest still corrects the leg press set, and Type weight is not offered under the new name');
+  await p.tap('#back'); const w = Number(await v(p, '#repN2')); ok(await v(p, '#title') === sw && w < 100, 'Back does not put the leg press weight on ' + sw + ': ' + w);
+  await p.tap('#go'); r = await p.run(); const id = r.gx[0].id; ok(id !== 'legpress' && !(r.log.legpress || []).some(Boolean) && r.log[id][0][0] < 100, 'the set done again counts once, for the new exercise');
+  await p.tap('#typeW', 100); await p.fill('#kgIn', '12'); await p.skip(200000); await p.wait(600); r = await p.run();
+  ok(!(await p.isVisible('#kgIn')) && r.log[id][0][0] === 12 && await v(p, '#repN2') === '12', 'a weight still being typed when the rest ends goes to the set it was typed for'); await p.done('swap: no errors');
+
+  p = await go({}); await p.tap('#go'); await p.tap('#go'); await p.tap('#end'); await p.tap('#end'); d = await p.store();
+  ok(d.g.length === 1 && d.g[0].n === 7 && !d.s.gi && /0 of 3/.test(await p.txt('#goals')), 'one set, then End: saved, but not a strength day, and the same day is offered again');
+  await p.tab('log'); ok(/1 set$/i.test(await v(p, '#lastBody .lhead .r')), 'Log says 1 set'); await p.done();
+
+  p = await go({}); await p.tap('#go'); const e0 = (await p.run()).gx[0].id; for(let i = 0; i < 9; i++) await p.tap('#go', 0).then(() => p.wait(0)).catch(() => {}); await p.wait(1400);
+  r = await p.run(); if(r.steps[r.i].k === 'lift') await p.tap('#go'); await p.tap('#swapx'); await finish(p); d = await p.store(); ok(d.g[0].want[e0] === r.gx[0].sets || !d.g[0].sets[e0], 'an exercise swapped out keeps the number of sets planned: ' + JSON.stringify(d.g[0].want)); await p.done();
+
+  /* advice, read from the start screen, the finish and Plan */
+  const line = async (s, g, now) => { const q = await go(s, g, now), o = { line:await v(q, '#today'), tiles:await q.$$eval('#line li', l => l.map(z => z.textContent)), list:null }; await q.tab('plan'); o.list = await q.$$eval('#gList li', l => l.map(li => [li.querySelector('.pk b').textContent, Number(li.querySelector('output').textContent), li.querySelectorAll('.tg')[1].textContent])); await q.context().close(); return o; };
+  const bench = { gpick:{ 'fa:0':'backsq' } }, sq = (when, a, more) => gses(when, { backsq:a }, more); let o;
+  o = await line(Object.assign({ deload:{ week:'2026-06-01', rounds:3 } }, bench), [sq(D1, [[60, 10], [60, 10], [60, 10]])]); ok(/^Easy week/.test(o.line), 'an easy week never says more weight today: ' + o.line);
+  o = await line(bench, [sq('2026-05-30T10:00:00', [[60, 5], [60, 5], [60, 5]]), sq(D1, [[60, 5], [60, 5], [60, 5]])]); ok(/Less weight today: Back squat/.test(o.line) && o.list[0][1] < 60, 'under the range twice: the start screen says less weight: ' + o.line);
+  o = await line(bench, [sq('2026-05-30T10:00:00', [[60, 5], [55, 8], [55, 8]]), sq(D1, [[60, 5], [55, 8], [55, 8]])]); ok(o.list[0][1] < 60, 'too heavy each time and lowered part-way: the advice goes down: ' + o.list[0].slice(1).join(', '));
+  o = await line(Object.assign({ gw:{ backsq:{ kg:70, ts:Date.parse('2026-05-31T10:00:00') } } }, bench), [sq('2026-05-30T10:00:00', [[60, 8], [60, 8], [60, 8]]), sq(D1, [[52.5, 8], [52.5, 8]], { light:'easy' })]); ok(o.list[0][1] === 70, 'a weight set by hand survives an easy session: ' + o.list[0][1]);
+  const pull = { gp:'ul', gi:0 }, day = [], seen = await line(pull, day); const pi = seen.list.findIndex(x => /pull-up|pulldown/i.test(x[0])); ok(pi >= 0, 'upper day has a pull: ' + seen.list.map(x => x[0]).join(', '));
+  const up = { gp:'ul', gi:0, gpick:{ ['ua:' + pi]:'pullup' } }, pu = (when, a) => gses(when, { pullup:a }, { p:'ul', d:'ua' });
+  o = await line(up, [pu(D1, [[2.5, 8], [2.5, 8], [2.5, 8]])]); ok(o.list[pi][1] === 5, 'pull-ups with weight need no extra reps to go up: ' + o.list[pi].join(', '));
+  o = await line(up, [pu('2026-05-30T10:00:00', [[2.5, 1], [2.5, 1], [2.5, 1]]), pu(D1, [[2.5, 1], [2.5, 1], [2.5, 1]])]); ok(o.list[pi][1] === 0, 'and the weight can come off again: ' + o.list[pi].join(', '));
+  o = await line(up, [pu('2026-04-20T10:00:00', [[0, 8], [0, 8], [0, 8]])]); ok(o.list[pi][1] === 0 && !/Lighter/.test(o.list[pi][2]), 'after a break a pull-up does not go up: ' + o.list[pi].join(', '));
+  o = await line({ unit:'lb', gpick:{ 'fa:0':'backsq' } }); ok(o.list.every(x => x[1] % 5 === 0) && o.list[0][1] === 45, 'pounds start on weights that exist: ' + o.list.map(x => x[1]).join(' '));
+  o = await line({ unit:'lb', gpick:{ 'fa:0':'backsq' } }, [sq(D1, [[20, 13], [20, 13], [20, 13]])]); ok(o.list[0][1] === 50, 'and go up to one that exists: ' + o.list[0][1]);
+
+  /* the warm-up length, editing, storage */
+  p = await go({ warm:3 }); await p.tap('#go'); r = await p.run(); ok(r.steps.filter(s => s.k === 'warm').reduce((n, s) => n + s.dur, 0) === 180, 'a 3 minute warm-up is 3 minutes in the gym'); await p.done();
+  p = await go({ unit:'lb' }, [sq(D1, [[62.5, 8], [62.5, 8]]), sq('2026-05-30T10:00:00', [[62.5, 8]])].sort((a, b) => a.ts - b.ts)); await p.tab('log'); const tool = n => p.click('#lastBody .ltools button:nth-child(' + n + ')');
+  await tool(1); await p.wait(100); await p.fill('#eg-backsq-0-k', ''); await p.fill('#ed-note', 'hello'); await tool(1); await p.wait(100); d = await p.store(); let g = d.g[d.g.length - 1]; ok(JSON.stringify(g.sets.backsq) === '[[62.5,8],[62.5,8]]' && g.note === 'hello' && !/Heaviest/.test(await p.txt('#lastBody')), 'a note saved in pounds, with one box left empty, changes no weight');
+  await tool(1); await p.wait(100); await p.fill('#eg-backsq-0-r', '0'); await p.fill('#eg-backsq-1-r', '0'); await tool(1); await p.wait(100); ok((await p.store()).g.length === 2, 'emptying every set does not delete the session'); await p.done();
+  p = await go({}); await p.put(d => { d.g = [{ ts:5, p:'full', d:'fa', dur:9, ids:5, sets:{ goblet:[[10, 10]] }, want:{}, partial:false }]; d.x = [{ ts:9, k:'yoga', id:'y12', dur:700 }]; d.f = { '2026-06-03':{ p:20, v:1, w:1e9 } }; }); await p.tab('food'); await p.click('#fdVp'); await p.wait(100); d = await p.store(); ok(d.g.length === 1 && d.x.length === 1 && d.f['2026-06-03'].v === 2, 'one damaged entry does not take the others with it'); await p.done();
+  p = await open(browser, url, { now:'2026-06-03T10:00:00' }); await p.click('#startBox [data-start="strong"]'); await p.wait(200); d = await p.store(); ok(d && d.s.start === 'strong' && d.s.glv === 'strong', 'the first choice sets the gym level too: ' + (d && d.s.start + ' ' + d.s.glv)); await p.done();
+}
+async function guidefix(browser, url){
+  console.log('\nguided and the week, faults found once');
+  const src = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8'), C = new Function(src.slice(src.indexOf('/* FIG-START'), src.indexOf('/* CONTENT-END */')) + '; return { WC, WC_MOVES, WC_CALLS, FT, FT_MOVES, FT_CALLS };')(), M = Object.assign({}, C.WC_MOVES, C.FT_MOVES), W = Object.assign({}, C.WC_CALLS, C.FT_CALLS), bad = []; let rounds = 0;
+  /* every called round, from callAt() itself, for 40 start times */
+  const fn = src.slice(src.indexOf('function callAt(s){'), src.indexOf('const doneTimes'));
+  [C.WC].concat(C.FT).forEach(st => st.sessions.forEach(f => f.list.forEach((m, w) => { if(!m.calls) return; rounds++;
+    for(let k = 0; k < 40; k++){ let now = 0; const at = new Function('movesOf', 'stepMs', 'run', fn + '; return callAt;')(() => f.list, () => now, { began:1780000000000 + k * 7919000, extra:0 }), got = []; let i = -1;
+      for(now = 3000; now < m.dur * 1000; now += 250){ const c = at({ w, dur:m.dur }); if(c.i !== i){ i = c.i; got.push(c.key); if(now > (m.dur - 2) * 1000) bad.push(f.id + ' ' + w + ': changes at the end'); } }
+      if(got.length >= m.calls.length && m.calls.some(x => !got.includes(x))) bad.push(f.id + ' ' + w + ': never ' + m.calls.filter(x => !got.includes(x))); if(got.some((x, j) => j && x === got[j - 1])) bad.push(f.id + ' ' + w + ': twice in a row'); } })));
+  ok(rounds > 20 && !bad.length, rounds + ' called rounds name every technique, none twice in a row ' + [...new Set(bad)].slice(0, 6).join(' ; '));
+  const half = []; [C.WC].concat(C.FT).forEach(st => st.sessions.forEach(f => f.list.forEach(m => { if(m.calls && /(foot|legs?) at half time/.test(m.cue || '') && !/leg|foot/.test(m.half || (M[m.m] || {}).half || '')) half.push(f.id + ' ' + m.n); }))); ok(!half.length, 'the word at half time matches the instruction ' + half.join(', '));
+
+  /* what is said around half time, with a voice that only writes down */
+  const f = C.WC.sessions.find(z => z.id === 'wc2'), at = f.list.findIndex(m => m.calls), m = f.list[at], hear = () => { window.said = []; window.SpeechSynthesisUtterance = function(t){ this.text = t; }; Object.defineProperty(window, 'speechSynthesis', { value:{ speak(u){ window.said.push([Date.now(), u.text]); }, cancel(){}, getVoices(){ return []; }, addEventListener(){}, speaking:false, pending:false, paused:false, resume(){} } }); };
+  const wk = (body, gym, ma, yoga, walk, more) => Object.assign(saved([], Object.assign({ week:WEEK(body, gym, ma, yoga, walk), cues:'voice' }, more)), { g:[], x:[{ ts:Date.parse('2026-05-20T10:00:00'), k:'ma', id:'wc1', dur:900 }, { ts:Date.parse('2026-05-22T10:00:00'), k:'ma', id:'wc1', dur:900 }] });
+  let p = await open(browser, url, { data:wk(0, 0, 2, 0, 0), init:hear }), d; ok(await p.txt('#title') === f.n, 'the second session is offered'); await p.tap('#go'); for(let i = 0; i < at; i++) await p.tap('#go'); const t0 = (await p.run()).t0;
+  await p.skip(m.dur * 500 - 3000); await p.wait(8000); const said = await p.evaluate(() => window.said), h = (m.half || M[m.m].half), hi = said.map(z => z[1]).lastIndexOf(h); if(process.env.SAY) console.log(JSON.stringify(said.slice(-6)));
+  ok(hi >= 0 && said[hi + 1] && Object.values(W).includes(said[hi + 1][1]) && said[hi + 1][0] - said[hi][0] >= 2400 && said[hi + 1][0] - said[hi][0] <= 4000, 'the call at half time comes after the prompt, not over it: ' + (hi < 0 ? 'no prompt' : said.slice(hi).map(z => z[1]).join(', '))); await p.done();
+
+  p = await open(browser, url, { data:Object.assign(wk(0, 0, 3, 0, 0), { x:[310, 305].map((dur, i) => ({ ts:Date.parse('2026-05-2' + i + 'T10:00:00'), k:'ma', id:'wc1', dur, partial:true })) }) }); ok(await p.txt('#title') === C.WC.sessions[0].n, 'two sessions stopped after five minutes are not two times through'); await p.done();
+  p = await open(browser, url, { now:'2026-06-02T10:00:00', data:Object.assign(wk(0, 0, 3, 0, 0), { x:[{ ts:Date.parse('2026-06-01T10:00:00'), k:'ma', id:'wc1', dur:900 }] }) }); ok(/^Rest day/.test(await p.txt('#eyebrow')), 'only martial arts planned: a rest day after one'); await p.done();
+  p = await open(browser, url, { now:'2026-06-06T10:00:00', data:saved([ses('2026-06-05T08:00:00', 'a', [9, 9, 9])], { week:WEEK(3, 0, 0, 0, 3) }) }); ok(!/Rest day/.test(await p.txt('#eyebrow')) && !/rest/.test(await p.txt('#today')), 'strength suggested the day after strength is not called a rest day: ' + await p.txt('#eyebrow') + ', ' + await p.txt('#today')); await p.done();
+  p = await open(browser, url, { now:'2026-06-02T10:00:00', data:Object.assign(saved([], { week:WEEK(1, 2, 0, 1, 0) }), { g:[gses('2026-06-01T10:00:00', { goblet:[[10, 10], [10, 10], [10, 10]] })] }) }); await p.kind('body'); ok(/yesterday/.test(await p.txt('#today')), 'a gym day counts as yesterday for the bodyweight line too'); await p.done();
+
+  /* what is changed for today is for today */
+  p = await open(browser, url, { data:Object.assign(saved([], { glv:'new', week:WEEK(0, 3, 2, 0, 0) }), { g:[], x:[] }) }); await p.tap('#edit', 100); await p.click('#line li:first-child button'); await p.wait(100); await p.tap('#edit', 100); ok(/1 left out/.test(await p.txt('#detail')), 'one exercise left out today');
+  await p.jump('2026-06-02T10:00:00'); ok(await p.txt('#go') === 'Start workout' && !/left out/.test(await p.txt('#detail')), 'not left out the next day'); await p.tap('#edit', 100); await p.click('#line li:first-child button'); await p.wait(100); await p.tap('#edit', 100);
+  await p.kind('walk'); await p.kind('gym'); ok(/1 left out/.test(await p.txt('#detail')), 'still left out after looking at another kind'); await p.done();
+  p = await open(browser, url, { data:wk(0, 0, 2, 0, 0) }); const n0 = await p.txt('#title'); await p.tap('#edit', 100); await p.click('#pick [data-flow]:last-child'); await p.wait(100); ok(await p.txt('#title') !== n0, 'another session for today'); await p.jump('2026-06-03T10:00:00'); ok(await p.txt('#title') === n0, 'not for two days later'); await p.done();
+
+  /* full storage */
+  p = await open(browser, url, { data:wk(0, 0, 0, 2, 0), init:() => { const o = Storage.prototype.setItem; Storage.prototype.setItem = function(k, v){ if(window.full && k === 'bwct.v2') throw new Error('full'); return o.call(this, k, v); }; } }); await p.tap('#go'); await p.evaluate(() => { window.full = 1; });
+  for(let i = 0; i < 40 && await p.txt('#go') !== 'Back to start'; i++){ await p.clock.fastForward(121000); await p.wait(300); } ok(/Could not save/.test(await p.txt('#detail')), 'a yoga session that could not be stored says so: ' + await p.txt('#detail')); await p.evaluate(() => { window.full = 0; }); await p.back(); d = await p.store(); ok(d.x.some(z => z.k === 'yoga') && /Marked/.test(await p.txt('#detail')), 'and is stored once there is room'); await p.done();
+
+  /* restoring an old file */
+  p = await open(browser, url, { data:Object.assign(saved([], { unit:'lb', gp:'ppl', bw:80, diet:'vegan', mst:C.FT[0].id }), { f:{ '2026-06-01':{ p:120, v:4, w:6 } } }) }); const o = saved([], {}); delete o.s.week; delete o.s.weekSet; o.f = { '2026-06-01':{ p:20, v:0, w:1 } };
+  await p.setInputFiles('#bkfile', { name:'b.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify(o)) }); await p.waitForTimeout(300); await p.clock.fastForward(800); await p.waitForTimeout(700); await p.wait(400); d = await p.store();
+  ok(d.s.unit === 'lb' && d.s.gp === 'ppl' && d.s.bw === 80 && d.s.diet === 'vegan' && d.s.mst === C.FT[0].id && d.s.week.body === 3, 'settings an old file does not know stay as they are'); ok(JSON.stringify(d.f['2026-06-01']) === '{"p":120,"v":4,"w":6}', 'and food keeps the larger figure: ' + JSON.stringify(d.f['2026-06-01'])); await p.done();
+}
+/* The second review: buttons pressed at random, months of training, plans of every shape. */
+async function gymmore(browser, url){
+  console.log('\ngym, second review');
+  const seed = (s, g) => Object.assign(saved([], Object.assign({ start:'strong', glv:'new', warm:0, week:WEEK(0, 3, 0, 0, 0) }, s)), { g:g || [], x:[] });
+  const go = (s, g, now, data) => open(browser, url, { now:now || '2026-06-03T10:00:00', data:data || seed(s, g) }), v = async (p, id) => (await p.txt(id)).trim(), on = d => d + 'T10:00:00', all = (kg, n) => [[kg, n], [kg, n], [kg, n]];
+  const finish = async p => { for(let i = 0; i < 60 && await v(p, '#go') !== 'Back to start'; i++) await p.tap('#go', 1250); };
+  const pair = { gpick:{ 'fa:0':'goblet' } };
+
+  /* Back, Swap, Later and Skip in any order */
+  let p = await go(pair), d, r; await p.tap('#go'); await p.tap('#go'); await p.tap('#back'); await p.tap('#swapx'); const w0 = Number(await v(p, '#repN2')); await p.click('#repPlus2'); await p.wait(100); const w1 = Number(await v(p, '#repN2'));
+  await p.tap('#typeW', 100); await p.fill('#kgIn', '40'); await p.tap('#typeW', 100); const w2 = Number(await v(p, '#repN2')); await p.tap('#go'); r = await p.run();
+  ok(w1 > w0 && w2 === 40 && r.log[r.gx[0].id][0][0] === 40 && !(r.log.goblet || []).some(Boolean), 'after Back and Swap the weight buttons work: ' + [w0, w1, w2].join(' ')); await p.done();
+  p = await go(pair); await p.tap('#go'); await p.tap('#go'); await p.tap('#back'); await p.tap('#laterx'); ok(/^Exercise 1 of 7/.test(await v(p, '#eyebrow')), 'after Later the count starts at 1: ' + await v(p, '#eyebrow'));
+  let last = ''; for(let i = 0; i < 60 && !/Goblet/i.test(await v(p, '#title')); i++) await p.tap('#go', 1250); if((await p.run()).steps[(await p.run()).i].k === 'rest') await p.tap('#go', 1250);
+  last = await v(p, '#eyebrow'); await p.tap('#swapx'); await finish(p); d = (await p.store()).g[0];
+  ok(/^Exercise 7 of 7/.test(last), 'and the one put off is the last: ' + last); ok(!d.sets.goblet && Object.keys(d.sets).every(k => d.sets[k].length === d.want[k]), 'Back, Later, then Swap: no set is counted twice: ' + JSON.stringify(d.want)); await p.done();
+  p = await go(pair); await p.tap('#go'); for(let i = 0; i < 4; i++){ await p.click('#repPlus2'); await p.wait(50); } const up = Number(await v(p, '#repN2')); await p.tap('#go'); for(let i = 0; i < 8; i++){ await p.tap('#swapx', 500); if((await p.run()).gx[0].id === 'goblet') break; }
+  r = await p.run(); ok(r.gx[0].id === 'goblet' && r.gx[0].kg === up, 'swapped all the way round: still the weight used today, ' + up); await p.done();
+  p = await go(pair); await p.tap('#go'); const rail = () => p.$eval('#rail', e => e.outerHTML), a0 = await rail(); await p.tap('#laterx'); const a1 = await rail(); await p.tap('#skipx', 700); await p.tap('#skipx'); const a2 = await rail(); ok(a0 !== a1 && a1 !== a2, 'the rail follows Later and Skip');
+  ok(/^Exercise 1 of 6/.test(await v(p, '#eyebrow')), 'a skipped exercise is not counted: ' + await v(p, '#eyebrow')); await p.done();
+
+  /* the last set says what to aim for */
+  p = await go(pair, [gses(on('2026-06-01'), { goblet:all(10, 10) })]); await p.tap('#go'); for(let i = 0; i < 60 && await v(p, '#go') !== 'Done, finish'; i++) await p.tap('#go', 1250); ok(/\d+–\d+ reps/.test(await v(p, '#detail')), 'the last set shows the target: ' + await v(p, '#detail')); await p.done();
+
+  /* advice */
+  const line = async (s, g, now) => { const q = await go(s, g, now), o = { line:await v(q, '#today'), tiles:await q.$$eval('#line li', l => l.map(z => z.textContent)) }; await q.tab('plan'); o.list = await q.$$eval('#gList li', l => l.map(li => [li.querySelector('.pk b').textContent, Number(li.querySelector('output').textContent), li.querySelectorAll('.tg')[1].textContent])); await q.context().close(); return o; };
+  const sq = { gpick:{ 'fa:0':'backsq' } }, one = (when, kg, n, more) => gses(on(when), { backsq:all(kg, n) }, more), other = when => gses(on(when), { deadlift:all(60, 5) }, { d:'fb' }); let o;
+  o = await line(sq, [one('2026-06-01', 60, 10), other('2026-06-08'), other('2026-06-15')], on('2026-06-29')); ok(o.list[0][1] === 65, 'the gym every week or two, this exercise every four: it still goes up: ' + o.list[0].join(', '));
+  o = await line(sq, [one('2026-06-01', 60, 10), other('2026-06-04'), other('2026-07-10')], on('2026-07-12')); ok(o.list[0][1] < 60, 'a real break counts for the second day back too: ' + o.list[0].join(', ')); ok(/^Lighter after a break: Back squat/.test(o.line), 'and the start screen says so: ' + o.line);
+  o = await line(sq, [one('2026-03-02', 60, 10)].concat(['2026-03-16', '2026-03-30', '2026-04-13', '2026-04-27', '2026-05-11', '2026-05-25'].map(other)), on('2026-06-03')); ok(o.list[0][1] === 50 || o.list[0][1] === 52.5 || o.list[0][1] === 55, 'twelve weeks without this exercise: one step back: ' + o.list[0].join(', '));
+  o = await line(sq, [other('2026-06-01')]); ok(/^First time for these/.test(o.line), 'a day of new exercises is not called the same weights: ' + o.line);
+  const lb = x => Math.round(x / 2.20462 * 1000) / 1000, U = Object.assign({ unit:'lb' }, sq); for(const [a, b] of [[115, 125], [135, 145], [185, 195]]){ o = await line(U, [one('2026-06-01', lb(a), 10)]); ok(o.list[0][1] === b, a + ' lb goes up to ' + b + ': ' + o.list[0][1]); }
+  o = await line(sq, [one('2026-06-01', lb(135), 8)]); ok(o.list[0][1] % 2.5 === 0, 'logged in pounds, shown in kg: a weight that exists: ' + o.list[0][1]); o = await line(U, [one('2026-06-01', 62.5, 8)]); ok(o.list[0][1] % 5 === 0, 'and the other way: ' + o.list[0][1]);
+  o = await line(sq, [one('2026-06-01', 61.3, 8)]); ok(o.list[0][1] === 61.25, 'an odd weight in the unit in use is left alone: ' + o.list[0][1]);
+  o = await line(Object.assign({ deload:{ week:'2026-06-01', rounds:3 } }, sq), [one('2026-05-30', 15, 8)]); ok(/15 kg/.test(o.tiles[0]), 'an easy week never makes a light bar heavier: ' + o.tiles[0]);
+  const own = kg => Object.assign({ gw:{ backsq:{ kg, ts:Date.parse(on('2026-06-02')) } } }, sq); o = await line(own(70), [one('2026-06-01', 60, 8)], on('2026-08-10')); ok(o.list[0][1] < 60, 'a weight set by hand before a long break is lighter too: ' + o.list[0].join(', '));
+  o = await line(own(30), [one('2026-06-01', 60, 8)], on('2026-08-10')); ok(o.list[0][1] < 30, 'and one lowered by hand does not go up: ' + o.list[0][1]);
+  const src = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8'), inc = src.match(/const incU = [^\n]*/)[0], f = new Function('S', 'LB', inc + '; return incU;')({ unit:'kg' }, 2.20462), db = { kit:'db', inc:2 }; ok(f(db, 12.5) === 2.5 && f(db, 17.5) === 2.5 && f(db, 12) === 2 && f(db, 20) === 2, 'dumbbells in steps of 2.5 stay on them');
+  p = await go(Object.assign({ deload:{ week:'2026-06-01', rounds:3 } }, sq), [one('2026-05-30', 60, 10)]); await p.tap('#go'); await finish(p); const res = await v(p, '#facts'); await p.tap('#go'); await p.tab('log'); const log = await v(p, '#lastBody'); ok(/After the easy week/.test(res) && /Easy week\. After it: 65 kg/.test(log) && !/Every set reached/.test(log), 'an easy session is not said to have reached anything'); await p.done();
+
+  /* editing and numbers with a decimal */
+  p = await open(browser, url, { w:375, h:647, now:on('2026-06-03'), data:seed(sq, [one('2026-06-01', 102.5, 10)]) }); await p.tab('progress'); ok(await p.$$eval('#gymProg .prow', l => l.every(e => { const R = e.getBoundingClientRect(); return [...e.children].every(c => { const g = document.createRange(); g.selectNodeContents(c); const b = g.getBoundingClientRect(); return !b.width || b.right <= R.right + 0.5; }); })), 'a weight like 102.5 stays inside its row in Progress');
+  await p.tab('log'); await p.click('#lastBody .ltools button:nth-child(1)'); await p.wait(100); ok(await p.$eval('#eg-backsq-0-k', i => i.scrollWidth <= i.clientWidth), 'and fits its field when edited'); await p.done();
+}
+/* Every gym exercise, on its first set with everything there is to say and on a later one: the buttons stay on the screen. */
+async function gymall(browser, url){
+  console.log('\nevery gym exercise on screen');
+  const src = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8'), GX = new Function(src.slice(src.indexOf('/* FIG-START'), src.indexOf('/* CONTENT-END */')) + '; return Object.assign({}, GX_LOW, GX_UP);')(), ids = Object.keys(GX), sizes = [[375, 647, 0], [390, 797, 34], [393, 793, 34], [390, 844, 34], [430, 873, 34], [430, 932, 0], [932, 430, 21, 59], [667, 375, 0]], bad = [];
+  const work = async list => {
+    const p = await open(browser, url, { now:'2026-06-03T10:00:00', ctx:{ reducedMotion:'reduce' }, data:Object.assign(saved([], { glv:'new', warm:0, week:WEEK(0, 3, 0, 0, 0) }), { g:[], x:[] }) }), c = await p.context().newCDPSession(p); await p.tap('#go'); const base = await p.store('bwct.run');
+    for(const id of list) for(const later of [0, 1]){
+      const q = JSON.parse(JSON.stringify(base)), g = q.run.gx[0], hist = later ? [gses('2026-06-01T10:00:00', { [id]:[[102.5, 12], [102.5, 12], [102.5, 12]] })] : []; g.id = id; g.x = [id, 'legpress', 'goblet']; g.kg = 102.5; if(later) q.run.i = q.run.steps.findIndex(t => t.k === 'lift' && t.x === 0 && t.r === 1);
+      await p.evaluate(([q, h]) => { const d = JSON.parse(localStorage.getItem('bwct.v2')); d.g = h; window.addEventListener('pagehide', () => { localStorage.setItem('bwct.run', q); localStorage.setItem('bwct.v2', JSON.stringify(d)); }); }, [JSON.stringify(q), hist]); await p.reload(); await p.wait(300); await p.click('#pause'); await p.wait(300);
+      if(!(await p.isVisible('#typeW'))){ bad.push(id + ': not on its set'); continue; }
+      for(const [w, h, b, side] of sizes){ await p.setViewportSize({ width:w, height:h }); await c.send('Emulation.setSafeAreaInsetsOverride', { insets:{ bottom:b, bottomMax:b, left:side || 0, leftMax:side || 0, right:side || 0, rightMax:side || 0 } });
+        for(const look of ['full', 'card', 'plain']){ await p.evaluate(l => { document.documentElement.dataset.look = l; dispatchEvent(new Event('resize')); scrollTo(0, 0); }, look); await p.wait(50); const o = await covered(p); if(o.length) bad.push(id + (later ? ' later' : ' first') + ' ' + w + 'x' + h + ' ' + look + ': ' + o.join(', ')); } }
+    }
+    if(p.errs.length) bad.push(p.errs.join(' | ')); await p.context().close();
+  };
+  await Promise.all([0, 1, 2].map(k => work(ids.filter((x, i) => i % 3 === k)))); ok(ids.length > 40 && !bad.length, ids.length + ' exercises, eight sizes, three styles ' + bad.length + ' ' + bad.slice(0, 12).join(' ; '));
+}
+async function weekmore(browser, url){
+  console.log('\nthe week, second review');
+  const g1 = d => gses(d + 'T10:00:00', { goblet:[[10, 10], [10, 10], [10, 10]] }), m1 = d => ({ ts:Date.parse(d + 'T18:00:00'), k:'ma', id:'wc1', dur:900 }), data = (wk, h, g, x, more) => Object.assign(saved(h, Object.assign({ week:wk }, more)), { g, x });
+  let p = await open(browser, url, { now:'2026-06-03T10:00:00', data:data(WEEK(1, 0, 2, 0, 0), [ses('2026-06-01T08:00:00', 'a', [9, 9, 9])], [], [m1('2026-06-02')]) }), d; ok(/^Rest day/.test(await p.txt('#eyebrow')) && /Wing Chun/.test(await p.txt('#eyebrow')), 'martial arts still due: a rest day, not the end of the week: ' + await p.txt('#eyebrow')); await p.done();
+  p = await open(browser, url, { now:'2026-06-06T10:00:00', data:data(WEEK(0, 2, 2, 0, 0), [], [g1('2026-06-05')], [m1('2026-06-05')]) }); ok(!/^Rest day/.test(await p.txt('#eyebrow')) && await p.$eval('#kinds .on', b => b.dataset.k) === 'ma', 'two days for two sessions: no rest day: ' + await p.txt('#eyebrow')); await p.done();
+  p = await open(browser, url, { now:'2026-06-01T23:58:00', data:data(WEEK(0, 3, 0, 0, 0), [], [], []) }); await p.kind('walk'); await p.wait(180000); await p.tap('#go', 100); await p.click('#go'); await p.wait(100); d = await p.store(); ok(!(await p.run()) && !Object.keys(d.w).length && /^Tuesday/.test(await p.txt('#eyebrow')), 'left open over midnight: the first tap shows the new day and starts nothing: ' + await p.txt('#eyebrow')); await p.wait(1500); await p.tap('#go'); ok(!!(await p.run()), 'the next one starts it'); await p.done();
+  p = await open(browser, url, { now:'2026-06-29T10:00:00', data:data(WEEK(1, 2, 0, 0, 0), [ses('2026-06-01T08:00:00', 'a', [9, 9, 9])], [g1('2026-06-24'), g1('2026-06-26')], []) }); await p.kind('body'); ok(/Last circuit was 4 weeks ago/.test(await p.txt('#today')), 'back to the circuit after a month of gym: ' + await p.txt('#today')); await p.done();
+
+  /* a circling move goes on in its second direction after a reload */
+  p = await open(browser, url, { data:data(WEEK(0, 0, 3, 0, 0), [], [], []) }); await p.tap('#go'); for(let i = 0; i < 12 && !/circles/i.test(await p.txt('#title')); i++) await p.tap('#go'); const way = async () => { const s = []; for(let i = 0; i < 4; i++){ s.push(await p.$eval('#fig', e => e.innerHTML)); await p.wait(150); } return s; };
+  ok(/circles/i.test(await p.txt('#title')), 'a circling move: ' + await p.txt('#title')); let r = await p.run(); await p.skip(r.steps[r.i].dur * 500 + 1500); r = await p.run(); const dir = () => p.evaluate(() => { const n = [...document.querySelectorAll('#fig path')].map(e => e.getAttribute('d')).join(); return n; });
+  const turn = async () => { const pts = []; for(let i = 0; i < 12; i++){ pts.push((await dir()).match(/-?[\d.]+/g).map(Number)); await p.wait(120); } let best = 0, k = 0; pts[0].forEach((x, j) => { const s = Math.max(...pts.map(q => q[j])) - Math.min(...pts.map(q => q[j])); if(j % 2 === 0 && s > best && pts.every(q => q.length === pts[0].length)){ best = s; k = j; } }); let a = 0; for(let i = 1; i < pts.length; i++){ a += pts[i - 1][k] * pts[i][k + 1] - pts[i][k] * pts[i - 1][k + 1]; } const n = pts.length - 1; a += pts[n][k] * pts[0][k + 1] - pts[0][k] * pts[n][k + 1]; return Math.sign(a); };
+  const before = await turn(); await p.reload(); await p.wait(500); await p.tap('#pause', 300); const after = await turn(); r = await p.run(); ok(r.hf && before && before === after, 'after a reload the figure still circles the second way: ' + before + ' ' + after); await p.done();
+
+  /* an edit left open does not stay open through other sessions */
+  p = await open(browser, url, { now:'2026-06-03T10:00:00', data:data(WEEK(0, 1, 2, 0, 0), [], [g1('2026-06-01')], []) }); await p.tab('log'); await p.click('#lastBody .ltools button:nth-child(1)'); await p.wait(100); ok(await p.isVisible('.edin'), 'editing a session'); await p.tab('timer'); await p.kind('ma'); await p.tap('#go'); await p.tap('#end', 700); await p.tap('#end'); await p.tap('#go'); await p.tab('log'); ok(!(await p.$('.edin')), 'closed by the next session'); await p.done();
+  const b = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'); ok(b.includes("querySelector('.edin,.ednote')"), 'an update also waits for a note being written in a yoga or martial arts session');
+}
+async function week(browser, url){
+  console.log('\nweek and food');
+  const G1 = w => gses(w, { goblet:[[10, 10]] }), M1 = w => ({ ts:new Date(w).getTime(), k:'ma', id:'wc1', dur:900 });
+  const kind = async (now, wk, h, g, x, w) => { const p = await open(browser, url, { now, data:Object.assign(saved(h, { week:wk }, w), { g, x }) }), r = await p.$eval('#kinds .on', b => b.dataset.k); await p.context().close(); return r; };
+  const W3 = WEEK(1, 2, 2, 1, 2), b = d => ses(d + 'T08:00:00', 'a', [9, 9, 9]);
+  for(const [what, want, args] of [
+    ['Monday, nothing done', 'gym', ['2026-06-01T10:00:00', W3, [], [], []]],
+    ['the day after the gym', 'ma', ['2026-06-02T10:00:00', W3, [], [G1('2026-06-01T08:00:00')], []]],
+    ['two days after', 'body', ['2026-06-03T10:00:00', W3, [], [G1('2026-06-01T08:00:00')], [M1('2026-06-02T08:00:00')]]],
+    ['strength and martial arts the last two days', 'yoga', ['2026-06-04T10:00:00', WEEK(1, 2, 2, 1, 2), [b('2026-06-03')], [G1('2026-06-01T08:00:00')], [M1('2026-06-02T08:00:00'), M1('2026-06-03T09:00:00')]]],
+    ['only bodyweight and walks, the day after', 'walk', ['2026-06-02T10:00:00', WEEK(3, 0, 0, 0, 3), [b('2026-06-01')], [], []]],
+    ['three left for Friday to Sunday', 'body', ['2026-06-06T10:00:00', WEEK(3, 0, 0, 0, 3), [b('2026-06-05')], [], []]],
+    ['nothing planned at all', 'body', ['2026-06-02T10:00:00', WEEK(0, 0, 0, 0, 0), [], [], []]]]){ const k = await kind(...args); ok(k === want, what + ': ' + k); }
+
+  /* someone who already uses the app: the old days setting becomes the week, and the card explains it once */
+  const old = saved([b('2026-05-29')], { days:4 }); delete old.s.week; delete old.s.weekSet;
+  const p = await open(browser, url, { now:'2026-06-01T10:00:00', data:old }), { txt, tap } = p;
+  ok(await p.isVisible('#newBox') && /0 of 4\s*strength/.test(await txt('#goals')) && /0 of 2\s*walks/.test(await txt('#goals')), 'four strength days from before stay four, with two walks');
+  await tap('#newGo', 200); ok(await p.isVisible('#weekCard'), 'Set my week opens the plan'); await p.click('#wk-gym-p'); await p.click('#wk-gym-p'); await p.click('#wk-body-m'); await p.wait(100);
+  let d = await p.store(); ok(d.s.week.gym === 2 && d.s.week.body === 3 && d.h.length === 1, 'the week is saved'); await p.tab('timer'); ok(!(await p.isVisible('#newBox')) && /0 of 2\s*gym/.test(await txt('#goals')), 'the card is gone and the gym has its own count');
+  await p.kind('walk'); await p.click('#twm-45 + label'); await p.wait(100); await tap('#go'); d = await p.store(); ok(d.w['2026-06-01'] === 45 && await txt('#go') === 'Remove this walk', 'a walk is logged from the start screen'); await tap('#go'); ok(!(await p.store()).w['2026-06-01'], 'and taken back');
+
+  /* food */
+  await p.tab('food'); await p.click('#fdAdd button:first-child'); await p.click('#fdAdd button:last-child'); await p.click('#fdVp'); await p.click('#fdWp'); await p.click('#fdWp'); await p.wait(100);
+  d = (await p.store()).f['2026-06-01']; ok(d.p > 10 && d.v === 1 && d.w === 2 && await txt('#fdN') === String(d.p), 'food: protein, vegetables and water are kept: ' + JSON.stringify(d)); const was = d.p;
+  await p.click('#fdUndo'); await p.wait(50); ok((await p.store()).f['2026-06-01'].p === was - 10, 'Undo takes the last one back');
+  await p.fill('#bwT', '80'); await p.press('#bwT', 'Enter'); await p.$eval('#bwT', i => i.blur()); await p.wait(50); const t1 = Number(await txt('#prT')); ok(t1 === 130, 'a target from body weight: ' + t1); await p.click('#prP'); await p.wait(50); ok(Number(await txt('#prT')) === t1 + 5, 'or by hand'); await p.click('#prAuto'); await p.wait(50); ok(Number(await txt('#prT')) === t1, 'and back');
+  await p.click('#diet-vegan + label'); await p.wait(50); ok(!/egg|chicken|yoghurt, 1|tuna/i.test((await txt('#fdAdd')).replace(/soya yoghurt/gi, '')), 'vegan shows only plant foods');
+  await p.click('#fpr-0 + label'); await p.wait(50); ok(!(await p.isVisible('#fdN')) && await p.isVisible('#fdVp'), 'protein can be switched off, the ticks stay'); await p.click('#fpr-1 + label'); await p.wait(50);
+  await p.jump('2026-06-02T08:00:00'); await p.tab('food'); ok(await txt('#fdN') === '0' && /\d/.test(await txt('#fdWeek div:first-child b')), 'a new day starts at nothing, and the week remembers');
+
+  /* a backup brings all of it back, and joins what is on this phone */
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('bwct.v2')); d.g = [{ ts:1000, p:'full', d:'fa', dur:9, ids:['goblet'], sets:{ goblet:[[10, 10]] }, want:{}, partial:false }]; d.x = [{ ts:2000, k:'yoga', id:'y12', dur:700 }]; localStorage.setItem('bwct.v2', JSON.stringify(d)); }); await p.reload(); await p.wait(500);
+  const restore = async o => { await p.setInputFiles('#bkfile', file(o)); await p.waitForTimeout(300); await p.clock.fastForward(800); await p.waitForTimeout(700); await p.wait(400); };
+  const file = (o) => ({ name:'b.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify(o)) });
+  await restore({ s:old.s, h:old.h, w:{}, y:{} }); d = await p.store(); ok(d.g.length === 1 && d.x.length === 1 && d.f['2026-06-01'], 'a backup from before the gym leaves gym, yoga and food as they are');
+  await restore({ s:old.s, h:[], w:{}, y:{}, g:[{ ts:3000, p:'full', d:'fb', dur:9, ids:['curl'], sets:{ curl:[[5, 10]] }, want:{}, partial:false }], x:[], f:{ '2026-05-01':{ p:90, v:2, w:3 } } }); d = await p.store();
+  ok(d.g.length === 2 && d.f['2026-05-01'].p === 90 && d.f['2026-06-01'], 'a new backup is joined with what is here');
+  await p.put(d => { d.g.push({ ts:'x' }, null, { ts:5, sets:{ curl:'no', nothere:[[1, 2]] } }); d.x.push(null, { ts:1 }); d.f['2026-06-09'] = 'no'; d.s.week = { body:'9' }; d.s.gw = { curl:5, nope:{ kg:1, ts:1 } }; d.s.gi = -4; d.s.gp = 'zz'; }); ok(await p.isVisible('#go'), 'damaged entries do not stop the app'); await p.tab('log'); await p.tab('progress'); await p.tab('plan'); await p.done('week: no console errors');
+}
+
+/* The new screens at every size and in every timer style: nothing cut off, faint, small or drawn over something else. */
+async function newfits(browser, url, name, sizes, themes){
+  console.log('\n' + name);
+  const jobs = []; sizes.forEach(z => ['full', 'card', 'plain'].forEach((look, i) => jobs.push({ z, look, i })));
+  const one = async ({ z, look, i }) => {
+    const [w, h, inset, side] = z, wide = w > h, bad = [], dark = themes && look !== 'card';
+    const hist = [gses('2026-05-29T10:00:00', { pallof:[[102.5, 12], [102.5, 12]], chestpress:[[102.5, 12], [102.5, 12], [102.5, 11]], goblet:[[22.5, 12], [22.5, 12], [22.5, 12]] })];
+    const p = await open(browser, url, { w, h, inset, side, now:'2026-06-01T10:00:00', ctx:{ reducedMotion:'reduce', colorScheme:dark ? 'dark' : 'light' }, data:Object.assign(saved([], { look, glv:'new', warm:5, unit:i === 1 ? 'lb' : 'kg', week:WEEK(1, 2, 2, 1, 2) }), { g:hist, x:[] }) });
+    const see = async (state, hold) => {
+      await p.evaluate(() => scrollTo(0, 0)); const c = /change/.test(state) ? [] : await covered(p); if(c.length) bad.push(state + ': cut off ' + c.join(', '));
+      if(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) bad.push(state + ': scrolls sideways');
+      if(hold && (wide || look === 'full' && h >= 760) && await p.evaluate(() => document.documentElement.scrollHeight > innerHeight + 1)) bad.push(state + ': scrolls');
+      const f = await faint(p); if(f.length) bad.push(state + ': faint ' + f.join(', '));
+      const s = await p.$$eval('#stage button', v => v.filter(b => b.offsetParent && (b.getBoundingClientRect().height < 43.5 || b.getBoundingClientRect().width < 43.5)).map(b => (b.id || b.textContent) + ' ' + Math.round(b.getBoundingClientRect().width) + 'x' + Math.round(b.getBoundingClientRect().height))); if(s.length) bad.push(state + ': small ' + s.join(', '));
+      const o = await p.evaluate(() => { const bx = id => { const e = document.getElementById(id), r = e.getBoundingClientRect(); return e.offsetParent && r.height ? r : null; }, ids = ['kinds', 'title', 'detail', 'lvl', 'today', 'digits', 'figBox', 'cue', 'aim', 'just', 'rw', 'rail', 'go', 'pause'], out = []; for(let a = 0; a < ids.length; a++) for(let b = a + 1; b < ids.length; b++){ const x = bx(ids[a]), y = bx(ids[b]); if(x && y && x.left < y.right - 1 && y.left < x.right - 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 3) out.push(ids[a] + ' over ' + ids[b]); } document.querySelectorAll('#stage button').forEach(e => { if(e.offsetParent && e.scrollWidth > e.clientWidth + 1) out.push((e.id || e.textContent) + ' text cut'); }); ['repN', 'repN2', 'repUnit', 'repUnit2'].forEach(i => { const e = document.getElementById(i); if(!e.offsetParent) return; const g = document.createRange(); g.selectNodeContents(e); const a = g.getBoundingClientRect(); document.querySelectorAll('#rw button').forEach(b => { const r = b.getBoundingClientRect(); if(r.width && a.left < r.right - 1 && r.left < a.right - 1 && a.top < r.bottom - 1 && r.top < a.bottom - 1) out.push(i + ' over a button'); }); }); return out; }); if(o.length) bad.push(state + ': ' + o.join(', '));
+      if((bad.length || process.env.ALL) && process.env.SHOTS) await p.screenshot({ path:process.env.SHOTS + '/' + (w + 'x' + h + ' ' + look + ' ' + state).replace(/[^\w]+/g, '-') + '.png' });
+    };
+    await see('gym start'); await p.tap('#edit', 100); await see('gym change'); await p.tap('#edit', 100); await p.tap('#go'); await see('gym warm-up', 1); await p.tap('#nextw'); await see('gym set', 1);
+    await p.tap('#typeW', 100); await see('typing a weight', 1); await p.tap('#typeW', 100); await p.tap('#go'); await see('gym rest', 1); await p.tap('#pause', 500); await see('gym paused', 1); await p.tap('#pause', 500);
+    for(let k = 0; k < 40 && (await p.txt('#go')) !== 'Back to start'; k++){ if((await p.txt('#go')) === 'Done, finish') await see('gym last set', 1); await p.tap('#go', 1250); } await p.wait(2500); await see('gym finish'); await p.tap('#go');
+    await p.kind('ma'); await see('martial start'); await p.tap('#edit', 100); await see('martial change'); await p.tap('#edit', 100); await p.tap('#go'); await see('martial warm-up', 1);
+    for(let k = 0; k < 40; k++){ const r = await p.run(); if(/round|called/i.test(await p.txt('#title'))) break; if(k && k % 4 === 0) await see('drill ' + r.i, 1); await p.tap('#go', 1250); } await p.wait(4500); await see('called round', 1);
+    await p.tap('#end', 700); await p.tap('#end'); await see('stopped'); await p.tap('#go'); await p.kind('yoga'); await see('yoga start'); await p.tap('#go'); await see('yoga pose', 1); await p.tap('#end', 700); await p.tap('#end'); await p.tap('#go'); await p.kind('walk'); await see('walk');
+    for(const t of ['plan', 'food', 'log', 'progress']){ await p.tab(t); await p.wait(300); if(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) bad.push(t + ' scrolls sideways'); const s = await p.$$eval('.side button, .side .seg label', v => v.filter(b => b.offsetParent && (b.getBoundingClientRect().height < 43.5 || b.getBoundingClientRect().width < 43.5)).map(b => (b.id || b.textContent))); if(s.length) bad.push(t + ': small ' + s.slice(0, 5).join(', ')); if(process.env.ALL && process.env.SHOTS) await p.screenshot({ path:process.env.SHOTS + '/' + w + 'x' + h + '-' + look + '-tab-' + t + '.png', fullPage:true }); }
+    if(p.errs.length) bad.push(p.errs.join(' | ')); ok(!bad.length, w + 'x' + h + ' ' + look + ': gym, martial arts, yoga and walks ' + bad.join(' ; ')); await p.context().close();
+  };
+  for(let i = 0; i < jobs.length; i += 4) await Promise.all(jobs.slice(i, i + 4).map(one));
+}
+
 /* The voice and the screen lock, with stand-ins for both. */
 async function phone(browser, url){
   console.log('\nphone');
@@ -640,7 +944,10 @@ const PARTS = {
   tall: (b, u) => fits(b, u, 'tall', TALL, true),
   short: (b, u) => fits(b, u, 'short', SMALL, false),
   wide: (b, u) => fits(b, u, 'wide', WIDE, false),
-  tempo, advice, again, moves, kept, today, phone, update,
+  newtall: (b, u) => newfits(b, u, 'new screens, tall', TALL, true),
+  newshort: (b, u) => newfits(b, u, 'new screens, short', SMALL, false),
+  newwide: (b, u) => newfits(b, u, 'new screens, wide', WIDE, false),
+  tempo, advice, again, moves, kept, today, phone, update, gym, guided, week, gymfix, guidefix, gymmore, gymall, weekmore,
 };
 const part = process.argv[2];
 if(part && !PARTS[part]){ console.log('no such part: ' + part + '. Use ' + Object.keys(PARTS).join(', ')); process.exit(1); }

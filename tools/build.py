@@ -49,7 +49,7 @@ for f in sorted((ROOT / "icons" / "splash").glob("*.png")):
 rep('<meta name="viewport" content="width=device-width, initial-scale=1">',
     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">')
 rep("<title>Bodyweight circuit timer</title>\n", """<title>Bodyweight circuit timer</title>
-<meta name="description" content="Guided bodyweight circuit timer that works offline.">
+<meta name="description" content="Bodyweight, gym, yoga and martial-arts training that works offline.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ECEFF2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0D151C" media="(prefers-color-scheme: dark)">
@@ -104,7 +104,7 @@ rep("</body>", """<script>
   document.getElementById('addhome').hidden = !(/iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone);
   function last(){   /* when the last backup was made, and how many sessions are not in it */
     let t = 0, n = 0;
-    try{ t = Number(localStorage.getItem(BK)) || 0; const d = JSON.parse(localStorage.getItem(KEY) || 'null'); n = d && Array.isArray(d.h) ? d.h.filter(h => h && h.ts > t).length : 0; }catch(err){}
+    try{ t = Number(localStorage.getItem(BK)) || 0; const d = JSON.parse(localStorage.getItem(KEY) || 'null'); n = d ? ['h', 'g', 'x'].reduce((n, k) => n + (Array.isArray(d[k]) ? d[k].filter(h => h && h.ts > t).length : 0), 0) : 0; }catch(err){}
     const days = Math.floor((Date.now() - t) / 86400000);
     document.getElementById('bklast').textContent = (t ? 'Last backup: ' + (days < 1 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago') + '.' : 'No backup saved yet.') + (n ? ' ' + n + (n === 1 ? ' session is' : ' sessions are') + ' not in a backup.' : '');
   }
@@ -146,12 +146,19 @@ rep("</body>", """<script>
       if(!d || typeof d !== 'object' || !d.s || typeof d.s !== 'object' || !Array.isArray(d.h)) throw new Error('not a backup');
       if(d.s.lv && typeof d.s.lv === 'object' && Object.keys(d.s.lv).some(k => typeof d.s.lv[k] !== 'string')) throw new Error('old backup');
       if(d.h.some(h => h && h.lv && Object.keys(h.lv).some(k => typeof h.lv[k] !== 'string'))) throw new Error('old backup');   /* levels saved by position, from before they had names */
-      let cur = null, own = 0; const top = Math.max(0, ...d.h.map(h => h && h.ts || 0));   /* own: sessions only this phone has */
+      let cur = null, own = 0; ['g', 'x'].forEach(k => { if(!Array.isArray(d[k])) d[k] = []; }); const top = Math.max(0, ...d.h.concat(d.g, d.x).map(h => h && h.ts || 0));   /* own: sessions only this phone has */
       try{ cur = JSON.parse(localStorage.getItem(KEY) || 'null'); }catch(err){}
       if(cur && Array.isArray(cur.h)){   /* keep sessions and walks already on this device */
-        const seen = new Set(d.h.map(h => h && h.ts));
-        cur.h.forEach(h => { if(h && !seen.has(h.ts)){ d.h.push(h); own++; } });
-        d.h.sort((p, q) => (p.ts || 0) - (q.ts || 0));
+        ['h', 'g', 'x'].forEach(k => {   /* bodyweight, gym, and yoga or martial arts */
+          const seen = new Set(d[k].map(h => h && h.ts));
+          (Array.isArray(cur[k]) ? cur[k] : []).forEach(h => { if(h && !seen.has(h.ts)){ d[k].push(h); own++; } });
+          d[k].sort((p, q) => (p && p.ts || 0) - (q && q.ts || 0));
+        });
+        const ff = Object.assign({}, d.f || {}), cf = cur.f || {};   /* food by day: the larger figure of the two */
+        Object.keys(cf).forEach(k => { const a = cf[k] || {}, b = ff[k] || {}, m = {}; ['p', 'v', 'w'].forEach(q => { m[q] = Math.max(Number(a[q]) || 0, Number(b[q]) || 0); }); ff[k] = m; });
+        d.f = ff;
+        const cs = cur.s && typeof cur.s === 'object' ? cur.s : {};   /* a setting the file is too old to know keeps this phone's value */
+        ['gp', 'glv', 'gi', 'gpick', 'gw', 'unit', 'mst', 'yf', 'diet', 'bw', 'prot', 'protOff'].concat(cs.weekSet ? ['week', 'weekSet'] : []).forEach(k => { if(d.s[k] === undefined && cs[k] !== undefined) d.s[k] = cs[k]; });
         d.w = Object.assign({}, cur.w || {}, d.w || {});
         d.y = Object.assign({}, cur.y || {}, d.y || {});
       }
@@ -166,7 +173,7 @@ rep("</body>", """<script>
        look for one whenever the app comes back into view, and reload once the new worker has taken over and nothing is in progress */
     const had = !!navigator.serviceWorker.controller; let fresh = false;
     const idle = () => { try{ if(localStorage.getItem('bwct.run')) return false; }catch(err){} const st = document.getElementById('stage'), a = document.activeElement;
-      return !document.body.classList.contains('running') && !(st && (st.classList.contains('fin') || st.classList.contains('ed'))) && !document.querySelector('.edin') && !(a && (/^(SELECT|TEXTAREA)$/.test(a.tagName) || (a.tagName === 'INPUT' && /^(text|number)$/.test(a.type)))); };   /* a radio that was tapped is not typing */
+      return !document.body.classList.contains('running') && !(st && (st.classList.contains('fin') || st.classList.contains('ed'))) && !document.querySelector('.edin,.ednote') && !(a && (/^(SELECT|TEXTAREA)$/.test(a.tagName) || (a.tagName === 'INPUT' && /^(text|number)$/.test(a.type)))); };   /* a radio that was tapped is not typing */
     document.addEventListener('visibilitychange', () => { const a = document.activeElement; if(document.hidden && a && a.tagName === 'SELECT') a.blur(); });
     const apply = () => { if(fresh && idle()){ fresh = false; location.reload(); } };
     navigator.serviceWorker.addEventListener('controllerchange', () => { if(had){ fresh = true; apply(); } });   /* not on the very first install */
@@ -191,7 +198,7 @@ rep("</body>", """<script>
 manifest = {
     "name": "Bodyweight circuit",
     "short_name": "Circuit",
-    "description": "Guided bodyweight circuit timer that works offline.",
+    "description": "Bodyweight, gym, yoga and martial-arts training that works offline.",
     "start_url": "./",
     "scope": "./",
     "display": "standalone",

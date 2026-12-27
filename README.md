@@ -1,6 +1,15 @@
 # Bodyweight circuit timer
 
-A guided timer for two alternating three-round bodyweight circuits: a five-move warm-up, six, eight or ten exercises per round, three to six strength days a week, rest countdowns, a rep counter, animated demos of every move, an optional cool-down, a 12-minute yoga flow for the other days, a weekly log, a full session history and a progress chart for each exercise. A first visit asks where you are starting (new to strength training, some training, or trained) and sets every exercise to a fitting level. It runs entirely in the browser and works offline once it has been opened one time.
+A training app that runs entirely in the browser and works offline once it has been opened one time.
+
+- **Bodyweight**: two alternating circuits with a warm-up, rest countdowns, a rep counter and moves that get harder as you do.
+- **Gym**: four routines, from 2 to 5 days a week, with 44 exercises. It logs weight and reps and says when to add weight.
+- **Martial arts**: ten Wing Chun sessions, and four each of boxing, kickboxing, tai chi and karate, with techniques called out to follow.
+- **Yoga**: eight flows, from 8 to 31 minutes.
+- **Food**: a daily protein target with quick-add buttons, ticks for vegetables and water, and meal ideas.
+- **Your week**: say how many days you want of each; the app suggests today's session and one tap changes it.
+
+Every move has an animated figure. There is a log of every session, a progress chart for each exercise, and a backup file.
 
 ## Put it on an iPhone
 
@@ -10,9 +19,10 @@ A guided timer for two alternating three-round bodyweight circuits: a five-move 
 
 ## Good to know
 
-- Levels, sessions and walks are stored on the device only. Use **Backup** at the bottom of the page to save a file you can restore later.
+- Everything is stored on the device only. Use **Backup** under Settings to save a file you can restore later.
 - Beeps follow the phone's silent switch. Turn silent mode off to hear them.
 - Keeping the screen awake from a home-screen app needs iOS 18.4 or later. On older versions, set Auto-Lock to Never while you train.
+- This is general guidance for healthy adults, not medical advice.
 
 ## Files
 

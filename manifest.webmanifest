@@ -1,7 +1,7 @@
 {
   "name": "Bodyweight circuit",
   "short_name": "Circuit",
-  "description": "Guided bodyweight circuit timer that works offline.",
+  "description": "Bodyweight, gym, yoga and martial-arts training that works offline.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
