@@ -104,7 +104,7 @@ rep("</body>", """<script>
   document.getElementById('addhome').hidden = !(/iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone);
   function last(){   /* when the last backup was made, and how many sessions are not in it */
     let t = 0, n = 0;
-    try{ t = Number(localStorage.getItem(BK)) || 0; const d = JSON.parse(localStorage.getItem(KEY) || 'null'); n = d ? ['h', 'g', 'x'].reduce((n, k) => n + (Array.isArray(d[k]) ? d[k].filter(h => h && h.ts > t).length : 0), 0) : 0; }catch(err){}
+    try{ t = Number(localStorage.getItem(BK)) || 0; const d = JSON.parse(localStorage.getItem(KEY) || 'null'); n = d ? ['h', 'g', 'x'].reduce((n, k) => n + (Array.isArray(d[k]) ? d[k].filter(h => h && (h.add || h.ts) > t).length : 0), 0) : 0; }catch(err){}
     const days = Math.floor((Date.now() - t) / 86400000);
     document.getElementById('bklast').textContent = (t ? 'Last backup: ' + (days < 1 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago') + '.' : 'No backup saved yet.') + (n ? ' ' + n + (n === 1 ? ' session is' : ' sessions are') + ' not in a backup.' : '');
   }
@@ -146,19 +146,19 @@ rep("</body>", """<script>
       if(!d || typeof d !== 'object' || !d.s || typeof d.s !== 'object' || !Array.isArray(d.h)) throw new Error('not a backup');
       if(d.s.lv && typeof d.s.lv === 'object' && Object.keys(d.s.lv).some(k => typeof d.s.lv[k] !== 'string')) throw new Error('old backup');
       if(d.h.some(h => h && h.lv && Object.keys(h.lv).some(k => typeof h.lv[k] !== 'string'))) throw new Error('old backup');   /* levels saved by position, from before they had names */
-      let cur = null, own = 0; ['g', 'x'].forEach(k => { if(!Array.isArray(d[k])) d[k] = []; }); const top = Math.max(0, ...d.h.concat(d.g, d.x).map(h => h && h.ts || 0));   /* own: sessions only this phone has */
+      let cur = null, own = 0; ['g', 'x'].forEach(k => { if(!Array.isArray(d[k])) d[k] = []; }); const top = Math.max(0, ...d.h.concat(d.g, d.x).map(h => h && (h.add || h.ts) || 0));   /* own: sessions only this phone has */
       try{ cur = JSON.parse(localStorage.getItem(KEY) || 'null'); }catch(err){}
       if(cur && Array.isArray(cur.h)){   /* keep sessions and walks already on this device */
         ['h', 'g', 'x'].forEach(k => {   /* bodyweight, gym, and yoga or martial arts */
-          const seen = new Set(d[k].map(h => h && h.ts));
-          (Array.isArray(cur[k]) ? cur[k] : []).forEach(h => { if(h && !seen.has(h.ts)){ d[k].push(h); own++; } });
+          const id = h => h && (h.add || h.ts), seen = new Set(d[k].map(id)), at = new Set(d[k].map(h => h && h.ts));   /* sessions added by hand for an earlier day all sit at 12:00, so those go by when they were added */
+          (Array.isArray(cur[k]) ? cur[k] : []).forEach(h => { if(!h || seen.has(id(h))) return; while(at.has(h.ts)){ if(!h.add) h.add = h.ts; h.ts++; } seen.add(id(h)); at.add(h.ts); d[k].push(h); own++; });
           d[k].sort((p, q) => (p && p.ts || 0) - (q && q.ts || 0));
         });
         const ff = Object.assign({}, d.f || {}), cf = cur.f || {};   /* food by day: the larger figure of the two */
         Object.keys(cf).forEach(k => { const a = cf[k] || {}, b = ff[k] || {}, m = {}; ['p', 'v', 'w'].forEach(q => { m[q] = Math.max(Number(a[q]) || 0, Number(b[q]) || 0); }); ff[k] = m; });
         d.f = ff;
         const cs = cur.s && typeof cur.s === 'object' ? cur.s : {};   /* a setting the file is too old to know keeps this phone's value */
-        ['gp', 'glv', 'gi', 'gpick', 'gw', 'unit', 'mst', 'yf', 'diet', 'bw', 'prot', 'protOff'].concat(cs.weekSet ? ['week', 'weekSet'] : []).forEach(k => { if(d.s[k] === undefined && cs[k] !== undefined) d.s[k] = cs[k]; });
+        ['gp', 'glv', 'gi', 'gpick', 'gw', 'unit', 'mst', 'yf', 'diet', 'bw', 'prot', 'protOff', 'gv', 'gnote', 'grest'].concat(cs.weekSet ? ['week', 'weekSet'] : []).forEach(k => { if(d.s[k] === undefined && cs[k] !== undefined) d.s[k] = cs[k]; });
         d.w = Object.assign({}, cur.w || {}, d.w || {});
         d.y = Object.assign({}, cur.y || {}, d.y || {});
       }

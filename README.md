@@ -3,11 +3,11 @@
 A training app that runs entirely in the browser and works offline once it has been opened one time.
 
 - **Bodyweight**: two alternating circuits with a warm-up, rest countdowns, a rep counter and moves that get harder as you do.
-- **Gym**: four routines, from 2 to 5 days a week, with 44 exercises. It logs weight and reps and says when to add weight.
-- **Martial arts**: ten Wing Chun sessions, and four each of boxing, kickboxing, tai chi and karate, with techniques called out to follow.
+- **Gym**: four routines, from 2 to 5 days a week, with 44 exercises. It logs weight and reps, says when to add weight and what to put on the bar, and can fit a day into 30 minutes.
+- **Martial arts**: ten Wing Chun sessions, and four each of boxing, kickboxing, tai chi and karate, with a voice that names each move and calls out techniques to follow.
 - **Yoga**: eight flows, from 8 to 31 minutes.
 - **Food**: a daily protein target with quick-add buttons, ticks for vegetables and water, and meal ideas.
-- **Your week**: say how many days you want of each; the app suggests today's session and one tap changes it.
+- **Your week**: say how many days you want of each; the app suggests today's session and one tap changes it. A class or a session done elsewhere can be added by hand.
 
 Every move has an animated figure. There is a log of every session, a progress chart for each exercise, and a backup file.
 
