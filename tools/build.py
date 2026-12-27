@@ -82,7 +82,10 @@ rep("</div>\n</main>", """<style>
 #bkmsg:empty{display:none}
 #firstRestore{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:14px;background:var(--fill);font-weight:700;cursor:pointer}
 #addhome{margin:0 0 14px;padding:12px 14px;border-radius:14px;background:var(--fill);color:var(--ink);font-weight:700}
-#addhome[hidden],body:not(.first) #firstRestore{display:none}
+#addhome[hidden],body:not(.first) #firstRestore,body.bad #addhome{display:none}
+body.bad .startbox #firstMsg{display:block} body.bad .startbox #firstMsg:empty{display:none}
+#bkask,#copies{display:grid;gap:8px;margin-top:12px} #bkask[hidden],#copies[hidden],body.running #copies{display:none} #bkask p{margin:0;font-weight:700} #bkask button,#copyB{min-height:44px;padding:10px 14px;border-radius:12px;border:0;background:var(--fill);font-weight:700;font-size:.875rem} #copyB{justify-self:start}
+#copyList:empty{display:none} #copyList .hrow{min-height:48px;align-content:center} #copyList .hrow:first-child{border-top:0} #copyList .hrow.arm b{color:var(--mk-work)} #copies .sub{margin:4px 0 0}
 body.first #backup{display:grid;position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}   /* the file picker stays reachable from the first screen */
 </style>
 <section class="blk" id="backup" data-v="settings">
@@ -90,8 +93,10 @@ body.first #backup{display:grid;position:absolute;width:1px;height:1px;overflow:
   <div class="card">
   <p id="bklast"></p>
   <div class="bkrow"><button type="button" id="bksave">Save a backup</button><input class="sr" type="file" id="bkfile" accept="application/json,.json"><label for="bkfile">Restore from a backup</label><button type="button" id="bkcsv">Export as a spreadsheet</button></div>
+  <div id="bkask" hidden><p>This file is older than what is on this phone.</p><button type="button" id="askAdd">Add its sessions only</button><button type="button" id="askAll">Use its levels and plan too</button><button type="button" id="askNo">Cancel</button></div>
   <p id="bkmsg" role="status"></p>
   <p class="sub">Everything is stored on this phone. Save a backup to Files now and then. On a new phone, open the app and choose Restore. The spreadsheet is for reading only.</p>
+  <div id="copies" hidden><button type="button" id="copyB" aria-expanded="false">Go back to an earlier day</button><div id="copyList"></div><p class="sub">These copies are on this phone only. They go if the app is deleted, so save a backup too.</p></div>
   </div>
 </section>
 
@@ -102,72 +107,88 @@ rep("</body>", """<script>
   'use strict';
   const KEY = 'bwct.v2', BK = 'bwct.bk', msg = t => { document.getElementById('bkmsg').textContent = t; if(document.body.classList.contains('first')) document.getElementById('firstMsg').textContent = t; };
   document.getElementById('addhome').hidden = !(/iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone);
-  function last(){   /* when the last backup was made, and how many sessions are not in it */
-    let t = 0, n = 0;
-    try{ t = Number(localStorage.getItem(BK)) || 0; const d = JSON.parse(localStorage.getItem(KEY) || 'null'); n = d ? ['h', 'g', 'x'].reduce((n, k) => n + (Array.isArray(d[k]) ? d[k].filter(h => h && (h.add || h.ts) > t).length : 0), 0) : 0; }catch(err){}
-    const days = Math.floor((Date.now() - t) / 86400000);
-    document.getElementById('bklast').textContent = (t ? 'Last backup: ' + (days < 1 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago') + '.' : 'No backup saved yet.') + (n ? ' ' + n + (n === 1 ? ' session is' : ' sessions are') + ' not in a backup.' : '');
+  function last(){   /* when the last backup was made, and what is not in it */
+    const u = window.bwcUnsaved ? window.bwcUnsaved() : {t:0, n:0, d:0}, days = Math.floor((Date.now() - u.t) / 86400000);
+    const what = [u.n ? u.n + (u.n === 1 ? ' session' : ' sessions') : '', u.d ? u.d + (u.d === 1 ? ' day' : ' days') + ' of food or walks' : ''].filter(Boolean).join(' and ');
+    document.getElementById('bklast').textContent = (u.t ? 'Last backup: ' + (days < 1 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago') + '.' : 'No backup saved yet.') + (what ? ' ' + what + (u.n + u.d === 1 ? ' is' : ' are') + ' not in a backup.' : '');
   }
-  const done = () => { try{ localStorage.setItem(BK, String(Date.now())); }catch(err){} last(); };
-  last(); document.addEventListener('visibilitychange', last); new MutationObserver(last).observe(document.getElementById('lastBody'), {childList:true});   /* Last session is redrawn whenever a session is saved */
+  const done = () => { let t = Date.now(); try{ const r = JSON.parse(localStorage.getItem('bwct.run') || 'null'); if(r && r.run) t = Math.min(t, r.run.began - 1 || t); }catch(err){} try{ localStorage.setItem(BK, String(t)); }catch(err){} last(); };   /* a session still going on is not in the file, and it counts by its start */
+  last(); document.addEventListener('visibilitychange', last); document.getElementById('tabs').addEventListener('click', last); new MutationObserver(last).observe(document.getElementById('lastBody'), {childList:true});   /* Last session is redrawn whenever a session is saved */
   const stamp = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-  async function give(file, isBackup){   /* share sheet first; a plain download only in a normal browser tab */
+  async function give(file, isBackup){   /* 'saved', 'cancelled' or 'failed'. Share sheet first; a plain download only in a normal browser tab */
     let tried = false;
     try{
-      if(navigator.canShare && navigator.canShare({files:[file]})){ tried = true; await navigator.share({files:[file], title:file.name}); if(isBackup) done(); msg('Share sheet closed. Check the file is where you sent it.'); return; }
-    }catch(err){ if(err && err.name === 'AbortError'){ msg('Cancelled.'); return; } }
+      if(navigator.canShare && navigator.canShare({files:[file]})){ tried = true; await navigator.share({files:[file], title:file.name}); if(isBackup) done(); msg('Share sheet closed. Check the file is where you sent it.'); return 'saved'; }
+    }catch(err){ if(err && err.name === 'AbortError'){ msg('Cancelled.'); return 'cancelled'; } }
     /* a download link does nothing inside an iPhone home-screen app, so do not pretend it worked there */
-    if(navigator.standalone){ msg(tried ? 'Could not open the share sheet. Tap the button again.' : 'This iPhone cannot share files from the home-screen app, so nothing was saved.'); return; }
+    if(navigator.standalone){ msg(tried ? 'Could not open the share sheet. Tap the button again.' : 'This iPhone cannot share files from the home-screen app, so nothing was saved.'); return 'failed'; }
     try{
       const a = document.createElement('a'), url = URL.createObjectURL(file);
       a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
-      if(isBackup) done(); msg('Download started: ' + file.name + '.');
-    }catch(err){ msg('Could not save a file on this device.'); }
+      if(isBackup) done(); msg('Download started: ' + file.name + '.'); return 'saved';
+    }catch(err){ msg('Could not save a file on this device.'); return 'failed'; }
   }
-  document.getElementById('bksave').addEventListener('click', () => {
+  window.bwcBackup = () => {   /* the button here and the one on the finish screen; it has to run straight from the tap, or the share sheet does not open */
     let raw = null;
-    try{ raw = localStorage.getItem(KEY); }catch(err){}
-    if(!raw){ msg('Nothing to back up yet. Change a level or finish a session first.'); return; }
-    give(new File([raw], 'allround-backup-' + stamp() + '.json', {type:'application/json'}), true);
-  });
+    try{ raw = window.bwcRaw && window.bwcRaw() || localStorage.getItem(KEY); }catch(err){}
+    if(!raw){ msg('Nothing to back up yet. Change a level or finish a session first.'); return Promise.resolve('failed'); }
+    return give(new File([raw], 'allround-backup-' + stamp() + '.json', {type:'application/json'}), true);
+  };
+  document.getElementById('bksave').addEventListener('click', () => { window.bwcBackup(); });
   document.getElementById('bkcsv').addEventListener('click', () => {
     const csv = window.bwcCsv ? window.bwcCsv() : '';
     if(csv.indexOf('\\n') < 0){ msg('No sessions to export yet.'); return; }
     give(new File([csv], 'allround-sessions-' + stamp() + '.csv', {type:'text/csv'}), false);
   });
+  const ask = document.getElementById('bkask'); let asked = null;   /* a file older than this phone, until it is said what to take from it */
+  document.getElementById('askAdd').addEventListener('click', () => { if(asked) restore(asked, true); }); document.getElementById('askAll').addEventListener('click', () => { if(asked) restore(asked, false); }); document.getElementById('askNo').addEventListener('click', () => { ask.hidden = true; asked = null; msg('Nothing was changed.'); });
+  const newest = (d, all) => Math.max(0, ...['h', 'g', 'x'].flatMap(k => Array.isArray(d[k]) ? d[k] : []).map(h => h && (h.add || h.ts) || 0), ...(all ? Object.keys(d.w || {}).concat(Object.keys(d.f || {})).map(k => Date.parse(k + 'T23:59:59')).filter(t => t > 0) : []));   /* all: food and walks too */
   document.getElementById('bkfile').addEventListener('change', async ev => {
     const f = ev.target.files && ev.target.files[0];
     if(!f) return;
-    let busy = null; try{ busy = localStorage.getItem('bwct.run'); }catch(err){}
-    if(busy){ msg('Finish or end the session first, then restore.'); ev.target.value = ''; return; }
+    ask.hidden = true; asked = null; msg('');
+    if(busy()){ msg('Finish or end the session first, then restore.'); ev.target.value = ''; return; }
+    let d = null;
     try{
-      const d = JSON.parse(await f.text());
+      d = JSON.parse(await f.text());
       if(!d || typeof d !== 'object' || !d.s || typeof d.s !== 'object' || !Array.isArray(d.h)) throw new Error('not a backup');
       if(d.s.lv && typeof d.s.lv === 'object' && Object.keys(d.s.lv).some(k => typeof d.s.lv[k] !== 'string')) throw new Error('old backup');
       if(d.h.some(h => h && h.lv && Object.keys(h.lv).some(k => typeof h.lv[k] !== 'string'))) throw new Error('old backup');   /* levels saved by position, from before they had names */
-      let cur = null, own = 0; ['g', 'x'].forEach(k => { if(!Array.isArray(d[k])) d[k] = []; }); const top = Math.max(0, ...d.h.concat(d.g, d.x).map(h => h && (h.add || h.ts) || 0));   /* own: sessions only this phone has */
-      try{ cur = JSON.parse(localStorage.getItem(KEY) || 'null'); }catch(err){}
-      if(cur && Array.isArray(cur.h)){   /* keep sessions and walks already on this device */
+    }catch(err){ msg('That file is not a backup from this app. Choose the .json file you saved here.'); ev.target.value = ''; return; }
+    ev.target.value = '';
+    const cur = now(); if(cur && newest(cur) > newest(d)){ asked = d; ask.hidden = false; ask.scrollIntoView({block:'nearest'}); document.getElementById('askAdd').focus({preventScroll:true}); return; }
+    restore(d, false);
+  });
+  const now = () => { try{ const c = JSON.parse(window.bwcRaw && window.bwcRaw() || localStorage.getItem(KEY) || 'null'); return c && Array.isArray(c.h) ? c : null; }catch(err){ return null; } };   /* the record on this phone, or null when there is none that can be read */
+  const busy = () => { try{ return !!localStorage.getItem('bwct.run') && !document.body.classList.contains('bad'); }catch(err){ return false; } };   /* with a record that cannot be read, the session left open waits for the restore */
+  async function restore(d, only){   /* only: take the sessions and days of the file, and keep this phone's levels, plan and settings */
+    if(busy()){ msg('Finish or end the session first, then restore.'); return; }
+    asked = null; ask.hidden = true; msg('Restoring.'); try{ if(window.bwcCopy) await window.bwcCopy('before the restore'); }catch(err){}
+    try{
+      const cur = now(); let own = 0; ['g', 'x'].forEach(k => { if(!Array.isArray(d[k])) d[k] = []; }); const top = Math.min(Date.now(), newest(d, true));   /* own: what only this phone has */
+      const older = cur && newest(cur) > newest(d); if(cur){   /* keep sessions and walks already on this device */
         ['h', 'g', 'x'].forEach(k => {   /* bodyweight, gym, and yoga or martial arts */
-          const id = h => h && (h.add || h.ts), seen = new Set(d[k].map(id)), at = new Set(d[k].map(h => h && h.ts));   /* sessions added by hand for an earlier day all sit at 12:00, so those go by when they were added */
+          const id = h => h && (h.add || h.ts), mine = new Set(older && Array.isArray(cur[k]) ? cur[k].map(id) : []); d[k] = d[k].filter(h => !mine.has(id(h)));   /* an older file never replaces a session that is here: it may have been corrected since */
+          const seen = new Set(d[k].map(id)), at = new Set(d[k].map(h => h && h.ts));   /* sessions added by hand for an earlier day all sit at 12:00, so those go by when they were added */
           (Array.isArray(cur[k]) ? cur[k] : []).forEach(h => { if(!h || seen.has(id(h))) return; while(at.has(h.ts)){ if(!h.add) h.add = h.ts; h.ts++; } seen.add(id(h)); at.add(h.ts); d[k].push(h); own++; });
           d[k].sort((p, q) => (p && p.ts || 0) - (q && q.ts || 0));
         });
-        const ff = Object.assign({}, d.f || {}), cf = cur.f || {};   /* food by day: the larger figure of the two */
+        const ff = Object.assign({}, d.f || {}), cf = cur.f || {}, dw = d.w || {}; own += Object.keys(cf).filter(k => !ff[k]).length + Object.keys(cur.w || {}).filter(k => !dw[k]).length;   /* food by day: the larger figure of the two */
         Object.keys(cf).forEach(k => { const a = cf[k] || {}, b = ff[k] || {}, m = {}; ['p', 'v', 'w'].forEach(q => { m[q] = Math.max(Number(a[q]) || 0, Number(b[q]) || 0); }); ff[k] = m; });
         d.f = ff;
         const cs = cur.s && typeof cur.s === 'object' ? cur.s : {};   /* a setting the file is too old to know keeps this phone's value */
         ['gp', 'glv', 'gi', 'gpick', 'gw', 'unit', 'mst', 'yf', 'diet', 'bw', 'prot', 'protOff', 'gv', 'gnote', 'grest'].concat(cs.weekSet ? ['week', 'weekSet'] : []).forEach(k => { if(d.s[k] === undefined && cs[k] !== undefined) d.s[k] = cs[k]; });
-        d.w = Object.assign({}, cur.w || {}, d.w || {});
-        d.y = Object.assign({}, cur.y || {}, d.y || {});
+        if(only) d.s = cs;
+        d.w = only ? Object.assign({}, dw, cur.w || {}) : Object.assign({}, cur.w || {}, dw);
+        d.y = only ? Object.assign({}, d.y || {}, cur.y || {}) : Object.assign({}, cur.y || {}, d.y || {});
       }
       localStorage.setItem(KEY, JSON.stringify(d));
       if(!own && top) try{ localStorage.setItem(BK, String(Math.max(Number(localStorage.getItem(BK)) || 0, top))); }catch(err){}   /* everything here is in that file */
       msg('Backup restored. Reloading.');
-      setTimeout(() => location.reload(), 700);
-    }catch(err){ msg('That file is not a backup from this app. Choose the .json file you saved here.'); ev.target.value = ''; }
-  });
+      location.reload();   /* at once: a tap in between would save the old data over it */
+    }catch(err){ msg("Could not save: this phone's storage is full or blocked."); }
+  }
   if('serviceWorker' in navigator) window.addEventListener('load', () => {
     /* iOS resumes a home-screen app instead of loading it again, so the page has to pick an update up by itself:
        look for one whenever the app comes back into view, and reload once the new worker has taken over and nothing is in progress */
