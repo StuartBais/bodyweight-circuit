@@ -167,7 +167,8 @@ rep("</body>", """<script>
     asked = null; ask.hidden = true; msg('Restoring.'); try{ if(window.bwcCopy) await window.bwcCopy('before the restore'); }catch(err){}
     try{
       const cur = now(); let own = 0; ['g', 'x'].forEach(k => { if(!Array.isArray(d[k])) d[k] = []; }); const top = Math.min(Date.now(), newest(d, true));   /* own: what only this phone has */
-      const older = cur && newest(cur) > newest(d); if(cur){   /* keep sessions and walks already on this device */
+      const older = cur && newest(cur) > newest(d), newer = !cur || newest(d) > newest(cur) || newest(d) === newest(cur) && newest(d, true) > newest(cur, true);   /* newer: the file is; food and walks decide when the last session is the same, and this phone when all is */
+      if(cur){   /* keep sessions and walks already on this device */
         ['h', 'g', 'x'].forEach(k => {   /* bodyweight, gym, and yoga or martial arts */
           const id = h => h && (h.add || h.ts), mine = new Set(older && Array.isArray(cur[k]) ? cur[k].map(id) : []); d[k] = d[k].filter(h => !mine.has(id(h)));   /* an older file never replaces a session that is here: it may have been corrected since */
           const seen = new Set(d[k].map(id)), at = new Set(d[k].map(h => h && h.ts));   /* sessions added by hand for an earlier day all sit at 12:00, so those go by when they were added */
@@ -175,11 +176,16 @@ rep("</body>", """<script>
           d[k].sort((p, q) => (p && p.ts || 0) - (q && q.ts || 0));
         });
         const ff = Object.assign({}, d.f || {}), cf = cur.f || {}, dw = d.w || {}; own += Object.keys(cf).filter(k => !ff[k]).length + Object.keys(cur.w || {}).filter(k => !dw[k]).length;   /* food by day: the larger figure of the two */
-        Object.keys(cf).forEach(k => { const a = cf[k] || {}, b = ff[k] || {}, m = {}; ['p', 'v', 'w'].forEach(q => { m[q] = Math.max(Number(a[q]) || 0, Number(b[q]) || 0); }); ff[k] = m; });
+        Object.keys(cf).forEach(k => { const a = cf[k] || {}, b = ff[k] || {}, m = {}; ['p', 'v', 'w'].forEach(q => { m[q] = Math.max(Number(a[q]) || 0, Number(b[q]) || 0); }); const l = (Number(a.p) || 0) > (Number(b.p) || 0) ? a.l : b.l; if(Array.isArray(l)) m.l = l; ff[k] = m; });
         d.f = ff;
         const cs = cur.s && typeof cur.s === 'object' ? cur.s : {};   /* a setting the file is too old to know keeps this phone's value */
-        ['gp', 'glv', 'gi', 'gpick', 'gw', 'unit', 'mst', 'yf', 'diet', 'bw', 'prot', 'protOff', 'gv', 'gnote', 'grest'].concat(cs.weekSet ? ['week', 'weekSet'] : []).forEach(k => { if(d.s[k] === undefined && cs[k] !== undefined) d.s[k] = cs[k]; });
-        if(only) d.s = cs;
+        ['gp', 'glv', 'gi', 'gpick', 'gw', 'unit', 'mst', 'yf', 'diet', 'bw', 'prot', 'protOff', 'gv', 'gnote', 'grest', 'cw', 'du', 'kit', 'shop'].concat(cs.weekSet ? ['week', 'weekSet'] : []).forEach(k => { if(d.s[k] === undefined && cs[k] !== undefined) d.s[k] = cs[k]; });
+        ['foods', 'goals'].forEach(k => { const a = Array.isArray(d.s[k]) ? d.s[k] : [], c = Array.isArray(cs[k]) ? cs[k] : []; const [p, q] = newer ? [a, c] : [c, a], get = (l, x) => l.find(y => y && y.k === x.k), tr = x => x && Array.isArray(x.tries) ? x.tries : [];
+          d.s[k] = p.filter(Boolean).map(x => { const y = get(q, x); if(k === 'foods' || !y) return x; const m = Object.assign({}, y.end && !x.end ? y : x), t = tr(x).concat(tr(y).filter(v => !tr(x).some(z => String(z) === String(v)))).sort((v, z) => (v && v[0] || 0) - (z && z[0] || 0)); if(t.length) m.tries = t; if(y.by && !m.by) m.by = y.by; return m; }).concat(q.filter(x => x && !get(p, x))); });   /* your own foods and goals: those here and those in the file. Where both have one the newer side wins, but a goal that was reached stays reached and no try is lost */
+        if(d.s.week && d.s.week.cardio === undefined && cs.weekSet && cs.week && cs.week.cardio) d.s.week = Object.assign({}, d.s.week, {cardio:cs.week.cardio});   /* a week from before there was cardio */
+        ['gx', 'gxBad'].forEach(k => { const a = d.s[k], c = cs[k]; if(a || c) d.s[k] = cs[k] = newer ? Object.assign({}, c, a) : Object.assign({}, a, c); });   /* gym exercises of your own: both, or a session would lose the name of what was done. Where both have one the newer side wins: what it is like says what the logged weights mean */
+        if(d.s.lv && cs.lv && cs.start) ['pull', 'drow', 'dpress', 'gob', 'splank'].forEach(k => { const own = window.bwcStart && window.bwcStart(cs.start)[k] !== cs.lv[k] || cur.h.some(h => h && h.reps && (h.reps[k] || []).some(v => v > 0)); if(d.s.lv[k] === undefined && cs.lv[k] !== undefined && own) d.s.lv[k] = cs.lv[k]; });   /* moves that a file from before the kit at home does not have: a level that was changed or trained here stays, one that is still the preset's gives way to the preset of the file */
+        if(only) d.s = Object.assign({}, cs, {foods:d.s.foods, goals:d.s.goals.filter(g => g.end || (cs.goals || []).some(y => y && y.k === g.k))});   /* a goal removed here stays removed; one that was reached is history */
         d.w = only ? Object.assign({}, dw, cur.w || {}) : Object.assign({}, cur.w || {}, dw);
         d.y = only ? Object.assign({}, d.y || {}, cur.y || {}) : Object.assign({}, cur.y || {}, d.y || {});
       }

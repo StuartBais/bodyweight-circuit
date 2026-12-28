@@ -2,12 +2,15 @@
 
 A training app that runs entirely in the browser and works offline once it has been opened one time.
 
-- **Bodyweight**: two alternating circuits with a warm-up, rest countdowns, a rep counter and moves that get harder as you do.
-- **Gym**: four routines, from 2 to 5 days a week, with 44 exercises. It logs weight and reps, says when to add weight and what to put on the bar, and can fit a day into 30 minutes.
-- **Martial arts**: ten Wing Chun sessions, and four each of boxing, kickboxing, tai chi and karate, with a voice that names each move and calls out techniques to follow.
-- **Yoga**: eight flows, from 8 to 31 minutes.
-- **Food**: a daily protein target with quick-add buttons, ticks for vegetables and water, and meal ideas.
+- **Bodyweight**: two alternating circuits with a warm-up, rest countdowns, a rep counter and moves that get harder as you do. With a dumbbell, a backpack or a pull-up bar at home it goes further.
+- **Gym**: eight routines, from 2 to 5 days a week, with 70 exercises and room for your own. It logs weight and reps, says when to add weight and what to put on the bar, and can fit a day into 30 minutes.
+- **Cardio**: brisk walks, a twelve-step plan to run 30 minutes, bike, rower, cross trainer, and a session at home without jumping. Led by voice, tones and colour.
+- **Martial arts**: sixteen Wing Chun sessions, and four each of boxing, kickboxing, tai chi, karate, taekwondo, stick fighting and qigong, with a voice that names each move and calls out techniques to follow.
+- **Yoga**: thirteen flows, from 8 to 31 minutes.
+- **Short extras**: five to eight minutes for the core, hips, shoulders, a break from the desk or winding down.
+- **Food**: a daily protein target with quick-add buttons and foods of your own, ticks for vegetables and water, meal ideas and a shopping list.
 - **Your week**: say how many days you want of each; the app suggests today's session and one tap changes it. A class or a session done elsewhere can be added by hand.
+- **Records and goals**: your best sets with their dates, and up to three things to work towards.
 
 Every move has an animated figure. There is a log of every session, a progress chart for each exercise, and a backup file.
 
