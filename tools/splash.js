@@ -9,7 +9,7 @@ const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '..'), OUT = path.join(ROOT, 'icons', 'splash');
 const SIZES = [[375,667,2],[414,896,2],[375,812,3],[414,896,3],[390,844,3],[428,926,3],[393,852,3],[430,932,3],[402,874,3],[440,956,3],[420,912,3]];
-const LOOK = { light:{ bg:'#ECEFF2', ink:'#14202B' }, dark:{ bg:'#0D151C', ink:'#E8EDF1' } };
+const LOOK = { light:{ bg:'#ECEFF2', ink:'#14202B' }, dark:{ bg:'#070B0F', ink:'#F2F5F7' } };
 const font = fs.readFileSync(path.join(ROOT, 'fonts', 'sofia-sans-extra-condensed-latin-800-normal.woff2')).toString('base64');
 (async () => {
   fs.mkdirSync(OUT, { recursive:true });

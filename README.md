@@ -3,7 +3,7 @@
 A training app that runs entirely in the browser and works offline once it has been opened one time.
 
 - **Bodyweight**: two alternating circuits with a warm-up, rest countdowns, a rep counter and moves that get harder as you do. With a dumbbell, a backpack or a pull-up bar at home it goes further.
-- **Gym**: eight routines, from 2 to 5 days a week, with 70 exercises and room for your own. It logs weight and reps, says when to add weight and what to put on the bar, and can fit a day into 30 minutes.
+- **Gym**: eight routines, from 2 to 5 days a week, with 70 exercises and room for your own. It works out first weights from what you lift, shows the warm-up sets and what to put on the bar, logs weight and reps, says when to add weight, and can fit a day into 30 minutes.
 - **Cardio**: brisk walks, a twelve-step plan to run 30 minutes, bike, rower, cross trainer, and a session at home without jumping. Led by voice, tones and colour.
 - **Martial arts**: sixteen Wing Chun sessions, and four each of boxing, kickboxing, tai chi, karate, taekwondo, stick fighting and qigong, with a voice that names each move and calls out techniques to follow.
 - **Yoga**: thirteen flows, from 8 to 31 minutes.
@@ -12,7 +12,7 @@ A training app that runs entirely in the browser and works offline once it has b
 - **Your week**: say how many days you want of each; the app suggests today's session and one tap changes it. A class or a session done elsewhere can be added by hand.
 - **Records and goals**: your best sets with their dates, and up to three things to work towards.
 
-Every move has an animated figure. There is a log of every session, a progress chart for each exercise, and a backup file.
+Every move has a moving figure, and in strength training the muscles that work are lit. There is a log of every session, a page that shows what got stronger, with a line for each exercise, and a backup file. It follows the phone's light or dark setting.
 
 ## Put it on an iPhone
 
@@ -37,5 +37,5 @@ An iPhone keeps the name and icon an app had when it was added. To change from t
 - `tools/build.py`: rebuilds the app from the source page (`python3 tools/build.py`).
 - `tools/check.js`: automated run-through of the built app (`node tools/check.js`, needs Playwright).
 - `tools/splash.js`: draws the iPhone start-up screens into `icons/splash/` (needs Playwright).
-- `fonts/`, `icons/`: bundled fonts, icons and start-up screens.
+- `icons/`: the app icon and start-up screens.
 - `fonts/`: Sofia Sans Extra Condensed and Schibsted Grotesk, both under the SIL Open Font License 1.1 (licence texts alongside).

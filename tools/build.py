@@ -45,6 +45,9 @@ for f in sorted((ROOT / "icons" / "splash").glob("*.png")):
         splash_links += (f'<link rel="apple-touch-startup-image" href="icons/splash/{f.name}" media="(device-width: {w}px) and (device-height: {h}px) '
                          f'and (-webkit-device-pixel-ratio: {d}) and (orientation: portrait) and (prefers-color-scheme: {mode})">\n')
 
+# the faces of the first screen are fetched with the page, or its title would be drawn in the phone's own font first
+preload = "".join(f'<link rel="preload" href="fonts/{f}" as="font" type="font/woff2" crossorigin>\n' for _, w, f in FONTS if w != 500)
+
 # ---- head: fonts from this folder, home-screen tags, safe areas ----
 rep('<meta name="viewport" content="width=device-width, initial-scale=1">',
     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">')
@@ -52,14 +55,14 @@ rep("<title>Allround</title>\n", """<title>Allround</title>
 <meta name="description" content="Bodyweight, gym, yoga and martial-arts training that works offline.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ECEFF2" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0D151C" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#070B0F" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Allround">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="icons/allround-180.png">
 """ + splash_links + """<link rel="icon" type="image/png" sizes="192x192" href="icons/allround-192.png">
-<style>
+""" + preload + """<style>
 """ + font_css + """
 html{background:var(--bg)}
 body{padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
@@ -70,7 +73,8 @@ body{padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 rep('  <h2>Where are you starting?</h2>\n', '  <p class="firstonly" id="addhome" hidden>First add this page to the home screen: Share, then Add to Home Screen. What you save here does not move across.</p>\n  <h2>Where are you starting?</h2>\n')
 rep('  <button type="button" class="more" id="startKeep">Keep my levels</button>\n', """  <button type="button" class="more" id="startKeep">Keep my levels</button>
   <label for="bkfile" class="more firstonly" id="firstRestore">Restore from a backup</label>
-  <p class="firstonly sm" id="firstMsg" role="status">New phone? Choose the backup file you saved.</p>
+  <p class="firstonly" id="firstMsg" role="status"></p>
+  <p class="firstonly sm" id="firstNew">New phone? Choose the backup file you saved.</p>
 """)
 # ---- backup and restore, service worker ----
 rep("</div>\n</main>", """<style>
@@ -83,7 +87,8 @@ rep("</div>\n</main>", """<style>
 #firstRestore{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:14px;background:var(--fill);font-weight:700;cursor:pointer}
 #addhome{margin:0 0 14px;padding:12px 14px;border-radius:14px;background:var(--fill);color:var(--ink);font-weight:700}
 #addhome[hidden],body:not(.first) #firstRestore,body.bad #addhome{display:none}
-body.bad .startbox #firstMsg{display:block} body.bad .startbox #firstMsg:empty{display:none}
+.startbox #firstMsg{margin:12px 0 0;color:var(--ink)} .startbox #firstMsg:empty,#firstMsg:not(:empty)+#firstNew{display:none}
+body.bad #copyLoad[hidden]~#firstRestore{min-height:52px;margin-top:0;background:var(--ink);color:var(--surface)}   /* without a copy a backup is the way back */
 #bkask,#copies{display:grid;gap:8px;margin-top:12px} #bkask[hidden],#copies[hidden],body.running #copies{display:none} #bkask p{margin:0;font-weight:700} #bkask button,#copyB{min-height:44px;padding:10px 14px;border-radius:12px;border:0;background:var(--fill);font-weight:700;font-size:.875rem} #copyB{justify-self:start}
 #copyList:empty{display:none} #copyList .hrow{min-height:48px;align-content:center} #copyList .hrow:first-child{border-top:0} #copyList .hrow.arm b{color:var(--mk-work)} #copies .sub{margin:4px 0 0}
 body.first #backup{display:grid;position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}   /* the file picker stays reachable from the first screen */
@@ -113,7 +118,7 @@ rep("</body>", """<script>
     document.getElementById('bklast').textContent = (u.t ? 'Last backup: ' + (days < 1 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago') + '.' : 'No backup saved yet.') + (what ? ' ' + what + (u.n + u.d === 1 ? ' is' : ' are') + ' not in a backup.' : '');
   }
   const done = () => { let t = Date.now(); try{ const r = JSON.parse(localStorage.getItem('bwct.run') || 'null'); if(r && r.run) t = Math.min(t, r.run.began - 1 || t); }catch(err){} try{ localStorage.setItem(BK, String(t)); }catch(err){} last(); };   /* a session still going on is not in the file, and it counts by its start */
-  last(); document.addEventListener('visibilitychange', last); document.getElementById('tabs').addEventListener('click', last); new MutationObserver(last).observe(document.getElementById('lastBody'), {childList:true});   /* Last session is redrawn whenever a session is saved */
+  last(); document.addEventListener('visibilitychange', last); new MutationObserver(last).observe(document.body, {attributes:true, attributeFilter:['data-view']});   /* worked out again whenever another view opens */
   const stamp = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   async function give(file, isBackup){   /* 'saved', 'cancelled' or 'failed'. Share sheet first; a plain download only in a normal browser tab */
     let tried = false;
@@ -182,6 +187,7 @@ rep("</body>", """<script>
         ['gp', 'glv', 'gi', 'gpick', 'gw', 'unit', 'mst', 'yf', 'diet', 'bw', 'prot', 'protOff', 'gv', 'gnote', 'grest', 'cw', 'du', 'kit', 'shop'].concat(cs.weekSet ? ['week', 'weekSet'] : []).forEach(k => { if(d.s[k] === undefined && cs[k] !== undefined) d.s[k] = cs[k]; });
         ['foods', 'goals'].forEach(k => { const a = Array.isArray(d.s[k]) ? d.s[k] : [], c = Array.isArray(cs[k]) ? cs[k] : []; const [p, q] = newer ? [a, c] : [c, a], get = (l, x) => l.find(y => y && y.k === x.k), tr = x => x && Array.isArray(x.tries) ? x.tries : [];
           d.s[k] = p.filter(Boolean).map(x => { const y = get(q, x); if(k === 'foods' || !y) return x; const m = Object.assign({}, y.end && !x.end ? y : x), t = tr(x).concat(tr(y).filter(v => !tr(x).some(z => String(z) === String(v)))).sort((v, z) => (v && v[0] || 0) - (z && z[0] || 0)); if(t.length) m.tries = t; if(y.by && !m.by) m.by = y.by; return m; }).concat(q.filter(x => x && !get(p, x))); });   /* your own foods and goals: those here and those in the file. Where both have one the newer side wins, but a goal that was reached stays reached and no try is lost */
+        if(!d.s.base && cs.base) d.s.base = cs.base;   /* what you lift: a file from before the question, or from a phone where it was not answered, keeps this phone's answer */
         if(d.s.week && d.s.week.cardio === undefined && cs.weekSet && cs.week && cs.week.cardio) d.s.week = Object.assign({}, d.s.week, {cardio:cs.week.cardio});   /* a week from before there was cardio */
         ['gx', 'gxBad'].forEach(k => { const a = d.s[k], c = cs[k]; if(a || c) d.s[k] = cs[k] = newer ? Object.assign({}, c, a) : Object.assign({}, a, c); });   /* gym exercises of your own: both, or a session would lose the name of what was done. Where both have one the newer side wins: what it is like says what the logged weights mean */
         if(d.s.lv && cs.lv && cs.start) ['pull', 'drow', 'dpress', 'gob', 'splank'].forEach(k => { const own = window.bwcStart && window.bwcStart(cs.start)[k] !== cs.lv[k] || cur.h.some(h => h && h.reps && (h.reps[k] || []).some(v => v > 0)); if(d.s.lv[k] === undefined && cs.lv[k] !== undefined && own) d.s.lv[k] = cs.lv[k]; });   /* moves that a file from before the kit at home does not have: a level that was changed or trained here stays, one that is still the preset's gives way to the preset of the file */
