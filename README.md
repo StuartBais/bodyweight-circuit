@@ -5,7 +5,8 @@ A training app that runs entirely in the browser and works offline once it has b
 - **Bodyweight**: two alternating circuits with a warm-up, rest countdowns, a rep counter and moves that get harder as you do. With a dumbbell, a backpack or a pull-up bar at home it goes further.
 - **Gym**: eight routines, from 2 to 5 days a week, with 70 exercises and room for your own. It works out first weights from what you lift, shows the warm-up sets and what to put on the bar, logs weight and reps, says when to add weight, and can fit a day into 30 minutes.
 - **Cardio**: brisk walks, a twelve-step plan to run 30 minutes, bike, rower, cross trainer, and a session at home without jumping. Led by voice, tones and colour.
-- **Martial arts**: sixteen Wing Chun sessions, and four each of boxing, kickboxing, tai chi, karate, taekwondo, stick fighting and qigong, with a voice that names each move and calls out techniques to follow.
+- **Martial arts**: twenty styles to practise alone: Wing Chun (sixteen sessions), boxing, kickboxing, Muay Thai, MMA, karate, taekwondo, Krav Maga, Jeet Kune Do, savate, jiu-jitsu, judo, wrestling, kung fu, tai chi, qigong, aikido, capoeira, stick fighting and kendo. A voice names each move, and in all but tai chi and qigong it also calls out techniques to follow.
+- **Stretching for martial arts**: what suits each style before a session, after it and on its own, 6 to 18 minutes.
 - **Yoga**: thirteen flows, from 8 to 31 minutes.
 - **Short extras**: five to eight minutes for the core, hips, shoulders, a break from the desk or winding down.
 - **Food**: a daily protein target with quick-add buttons and foods of your own, ticks for vegetables and water, meal ideas and a shopping list.
